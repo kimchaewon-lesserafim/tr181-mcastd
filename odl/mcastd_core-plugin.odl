@@ -1,0 +1,36 @@
+%config {
+    name = "mcastd_core-plugin";
+
+    storage-path = "${rw_data_path}/${name}";
+
+    odl = {
+        dm-load = false,
+        dm-save = true,
+        dm-save-on-changed = true,
+        dm-save-delay = 1000,
+        dm-defaults = "defaults.d/",
+        directory = "${storage-path}/odl"
+    };
+
+    sahtrace = {
+        type = "syslog",
+        level = "${default_log_level}"
+    };
+
+    trace-zones = {
+        core = "${default_trace_zone_level}",
+        netmodel = "${default_trace_zone_level}"
+    };
+}
+
+#include "mod_sahtrace.odl";
+import "libmcastd.so" as mcastd;
+
+include "mcastd_definition.odl";
+// should be done by amxrt now #include "extensions/";
+
+requires "NetModel.Intf.";
+
+%define {
+    entry-point mcastd.main;
+}

@@ -1,0 +1,12 @@
+*mangle
+:mcastd_pre - [0:0]
+-A PREROUTING -j mcastd_pre
+COMMIT
+*nat
+-A PREROUTING_First -p igmp -j ACCEPT
+-A PREROUTING_First -d 224.0.0.0/4 -j ACCEPT
+COMMIT
+*filter
+-A INPUT_First -d 224.0.0.0/4 -j ACCEPT
+-A FORWARD_First -d 224.0.0.0/4 -j ACCEPT
+COMMIT

@@ -1,0 +1,9 @@
+.*.swp
+tags
+*.o
+*.d
+!odl/defaults.d
+*.so
+**/output/*
+run_test
+
