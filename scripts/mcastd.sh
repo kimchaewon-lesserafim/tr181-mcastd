@@ -2,9 +2,9 @@
 [ -f /etc/environment ] && source /etc/environment
 ulimit -c ${ULIMIT_CONFIGURATION:-0}
 
-name="mcastd_core-plugin"
+name="tr181-mcastd"
 
-# Run scripts starting with 'S' in subfolder of /etc/amx/mcastd_core-plugin/.
+# Run scripts starting with 'S' in subfolder of /etc/amx/tr181-mcastd/.
 #
 # Arguments:
 # - name of subfolder. Examples: init.d, debuginfo.
@@ -17,8 +17,8 @@ run_scripts() {
 	folder=$1
 	target=$2
 	verbose=$3
-	if [ -d /etc/amx/mcastd_core-plugin/$folder ]; then
-		for script in /etc/amx/mcastd_core-plugin/$folder/S*; do
+	if [ -d /etc/amx/tr181-mcastd/$folder ]; then
+		for script in /etc/amx/tr181-mcastd/$folder/S*; do
 			[ ! -f $script ] && continue
 			if [ $verbose -eq 1 ]; then
 				echo "** $script $target"
@@ -34,7 +34,7 @@ case $1 in
 		modprobe mcastd_pc
 		run_scripts init.d start 0
 
-		mcastd_core-plugin -D
+		tr181-mcastd -D
 		;;
 	stop|shutdown)
 		if [ -f /var/run/${name}.pid ]; then
@@ -47,7 +47,7 @@ case $1 in
 
 		run_scripts init.d stop 0
 		rmmod mcastd_pc
-		# Sometimes mcastd_core-plugin is not completely stopped and still depends
+		# Sometimes tr181-mcastd is not completely stopped and still depends
 		# on mcastd_core. Then modprobe command below to remove mcastd_core fails.
 		# Wait 1 second if refcnt for mcastd_core is not 0.
 		core_info=$(grep mcastd_core /proc/modules)

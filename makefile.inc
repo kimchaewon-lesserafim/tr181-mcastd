@@ -28,7 +28,7 @@ CC_PARTS = $(subst -, ,$(CC))
 CC_NAME = $(word $(words $(CC_PARTS)),$(CC_PARTS))
 
 # Target
-COMPONENT = mcastd_core-plugin
+COMPONENT = tr181-mcastd
 ifeq ($(CONFIG_GATEWAY)$(CONFIG_ACCESSPOINT),)
 CONFIG_GATEWAY=y
 endif
@@ -40,7 +40,7 @@ BINDIR ?= $(PREFIX)bin
 INCLUDEDIR ?= $(PREFIX)include
 INITDIR ?= /etc/init.d
 ACLDIR ?= /etc/acl
-DOCDIR ?= $(PREFIX)share/doc/mcastd_core-plugin
+DOCDIR ?= $(PREFIX)share/doc/tr181-mcastd
 PROCMONDIR ?= $(PREFIX)lib/processmonitor/scripts
 
 # default config options

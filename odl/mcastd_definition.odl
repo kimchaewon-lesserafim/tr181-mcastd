@@ -127,7 +127,7 @@
     		 * A HGW typically uses the flag mcast-iptv when in routed mode to
     		 * indicate the IPTV interface. Such a HGW can be rebooted in bridged
     		 * mode, e.g. for BBF.247 certification. Then it does not use
-    		 * mcast-iptv. mcastd_core-plugin looks at ClientEnable to find out if the
+    		 * mcast-iptv. tr181-mcastd looks at ClientEnable to find out if the
     		 * HGW is in routed or bridged mode. If ClientEnable is 1, the component
     		 * assumes the HGW is in routed mode, else it assumes the HGW is in
     		 * bridged mode. If the HGW is in bridged mode, the component does not
