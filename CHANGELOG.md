@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.1.1 - 2024-04-23(14:25:21 +0000)
+
+### Other
+
+- Port multicast proxy plugin (KMCD) to amx
+
 ## Release v0.1.0 - 2023-12-05(11:26:48 +0000)
 
 ### New
