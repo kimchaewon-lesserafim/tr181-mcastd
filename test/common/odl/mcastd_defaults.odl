@@ -1,0 +1,17 @@
+%populate {
+	object MCASTD {
+		object Intf {
+			instance add("wan") {
+				parameter NetmodelIntf = "Device.Logical.Interface.1.";
+				parameter ClientEnable = 1;
+				parameter WANEnable = 1;
+			}
+			instance add("lan") {
+				parameter NetmodelIntf = "Device.Logical.Interface.2.";
+				parameter SnoopingEnable = 1;
+				parameter QuerierEnable = 1;
+				parameter FastLeaveEnable = 1;
+			}
+		}
+	}
+}

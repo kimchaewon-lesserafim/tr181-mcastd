@@ -66,6 +66,8 @@
 
 #include <mcastd/user/kvariant.h>
 
+#define ME "core"
+
 static regex_t ipv4addr;
 static regex_t ipv6addr;
 
@@ -179,7 +181,7 @@ int kvar_validate(struct kvar* var) {
     }
     return 0;
 NOK:
-    SAH_TRACE_ERROR("kvar_validate() fail");
+    SAH_TRACEZ_ERROR(ME, "kvar_validate() fail");
     return -EINVAL;
 }
 

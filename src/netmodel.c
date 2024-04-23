@@ -67,6 +67,7 @@
 #include <amxd/amxd_transaction.h>
 #include <amxo/amxo.h>
 #include <debug/sahtrace.h>
+#include <debug/sahtrace_macros.h>
 
 #include <netmodel/client.h>
 
@@ -263,7 +264,7 @@ static void handle_delay_status_up(pcb_timer_t* timer UNUSED, void* userdata) { 
     if(nemo) {
         SAH_TRACEZ_INFO(ME, "%s.%s: set Status=1", nemo->name, nemo->family);
     } else {
-        SAH_TRACE_ERROR("Failed to get mcastd_netmodel_t object");
+        SAH_TRACEZ_ERROR(ME, "Failed to get mcastd_netmodel_t object");
         SAH_TRACEZ_INFO(ME, "Set Status=1");
     }
     amxd_trans_init(&trans);
@@ -281,13 +282,14 @@ static void mcastd_netmodel_statusHandler(UNUSED const char* sig_name, const amx
     const bool up = GET_BOOL(result, NULL);
     amxd_trans_t trans;
     when_true((result == NULL) || (result->type_id == AMXC_VAR_ID_NULL), exit);
+    SAH_TRACEZ_INFO(ME, "Updating status to %d", up);
     amxd_trans_init(&trans);
     amxd_trans_select_object(&trans, intf);
     amxd_trans_set_value(bool, &trans, "Status", up);
 #ifdef QUERY_MCAST_IPTV_INTF
     mcastd_netmodel_t* nemo = mcastd_getObjectUserData(intf, mcastd_netmodel_key);
     if(!nemo) {
-        SAH_TRACE_ERROR("Failed to get mcastd_netmodel_t object");
+        SAH_TRACEZ_ERROR(ME, "Failed to get mcastd_netmodel_t object");
         amxd_trans_clean(&trans);
         return;
     }
@@ -371,21 +373,18 @@ static void mcastd_netmodel_setMcastIptvIfindexToDontCare(amxd_object_t* intf) {
  */
 static void mcastd_netmodel_intfToMonitorHandler(UNUSED const char* sig_name, const amxc_var_t* result, void* userdata) {
     amxd_object_t* intf = (amxd_object_t*) userdata;
+    const char* name = NULL;
+    const char* name_old = NULL;
+    mcastd_netmodel_t* nemo = NULL;
 
-    mcastd_netmodel_t* nemo = mcastd_getObjectUserData(intf, mcastd_netmodel_key);
-    if(!nemo) {
-        SAH_TRACE_ERROR("Failed to get mcastd_netmodel_t object");
-        return;
-    }
+    nemo = mcastd_getObjectUserData(intf, mcastd_netmodel_key);
+    when_null_trace(nemo, exit, ERROR, "Failed to get mcastd_netmodel_t object");
 
-    const char* name = GET_CHAR(result, NULL); // E.g. name = vlan_iptv, vlan_iptv1, ...
-    if(!name) {
-        SAH_TRACE_ERROR("%s.%s: failed to extract name", nemo->name, nemo->family);
-        return;
-    }
+    name = GET_CHAR(result, NULL); // E.g. name = vlan_iptv, vlan_iptv1, ...
+    when_null_trace(name, exit, ERROR, "%s.%s: failed to extract name", nemo->name, nemo->family);
+
     /* It's possible that strlen(name) is 0. */
-
-    const char* name_old = nemo->intf_to_monitor_name ? : "";
+    name_old = nemo->intf_to_monitor_name ? : "";
     if(strcmp(name_old, name)) {
         SAH_TRACEZ_INFO(ME, "%s.%s: intf_to_monitor_name: '%s' -> '%s'",
                         nemo->name, nemo->family, name_old, name);
@@ -400,10 +399,12 @@ static void mcastd_netmodel_intfToMonitorHandler(UNUSED const char* sig_name, co
          * the query in the immediate future.
          */
         if(amxp_timer_start(nemo->timer_restart_status_query, /*timeout=*/ 0) != 0) {
-            SAH_TRACEZ_INFO(ME, "%s.%s: failed to start timer to query status of %s",
-                            nemo->name, nemo->family, name);
+            SAH_TRACEZ_WARNING(ME, "%s.%s: failed to start timer to query status of %s",
+                               nemo->name, nemo->family, name);
         }
     }
+exit:
+    return;
 }
 
 /**
@@ -415,26 +416,19 @@ static void mcastd_netmodel_intfToMonitorHandler(UNUSED const char* sig_name, co
  */
 static void handle_restart_status_query(amxp_timer_t* timer UNUSED, void* userdata) {
     amxd_object_t* intf = (amxd_object_t*) userdata;
+    mcastd_netmodel_t* nemo = NULL;
 
-    mcastd_netmodel_t* nemo = mcastd_getObjectUserData(intf, mcastd_netmodel_key);
-    if(!nemo) {
-        SAH_TRACE_ERROR("Failed to get mcastd_netmodel_t object");
-        return;
-    }
-
+    nemo = mcastd_getObjectUserData(intf, mcastd_netmodel_key);
+    when_null_trace(nemo, exit, ERROR, "Failed to get mcastd_netmodel_t object");
     if(nemo->status_query) {
         SAH_TRACEZ_INFO(ME, "%s.%s: close status_query", nemo->name, nemo->family);
         close_query(nemo->status_query);
     }
-    if(!nemo->intf_to_monitor_name) {
-        /* We should never end up here */
-        SAH_TRACEZ_WARNING(ME, "%s.%s: intf_to_monitor_name is NULL", nemo->name, nemo->family);
-        return;
-    }
+    when_null_trace(nemo->intf_to_monitor_name, exit, WARNING, "%s.%s: intf_to_monitor_name is NULL", nemo->name, nemo->family);
     if(strlen(nemo->intf_to_monitor_name) != 0) {
         SAH_TRACEZ_INFO(ME, "%s.%s: start querying status of %s", nemo->name, nemo->family,
                         nemo->intf_to_monitor_name);
-        nemo->status_query = netmodel_openQuery_isUp(nemo->intf_to_monitor_name, "mcastd_core", NULL,
+        nemo->status_query = netmodel_openQuery_isUp(nemo->intf_to_monitor_name, "tr181-mcastd", NULL,
                                                      netmodel_traverse_down, mcastd_netmodel_statusHandler, intf);
     } else {
         /* If intf_to_monitor_name is empty, set Status to false */
@@ -444,6 +438,8 @@ static void handle_restart_status_query(amxp_timer_t* timer UNUSED, void* userda
         mcastd_netmodel_statusHandler(NULL, &status, intf);
         amxc_var_clean(&status);
     }
+exit:
+    return;
 }
 
 /**
@@ -456,9 +452,10 @@ static void handle_restart_status_query(amxp_timer_t* timer UNUSED, void* userda
 static void mcastd_netmodel_writeIntf(amxd_object_t* object) {
     mcastd_netmodel_t* nemo = mcastd_getObjectUserData(object, mcastd_netmodel_key);
     if(!nemo) {
+        SAH_TRACEZ_WARNING(ME, "Failed to get mcastd_netmodel_t object");
         nemo = calloc(1, sizeof(mcastd_netmodel_t));
         if(!nemo) {
-            SAH_TRACE_ERROR("calloc failed");
+            SAH_TRACEZ_ERROR(ME, "calloc failed");
             return;
         }
         mcastd_addObjectUserData(object, mcastd_netmodel_key, nemo);
@@ -508,21 +505,24 @@ static void mcastd_netmodel_writeIntf(amxd_object_t* object) {
             addrflag = "ipv6 && link";
         }
     }
-    free(nemo->name);
-    free(nemo->family);
-
-    nemo->name = name;
-    nemo->family = family;
-    nemo->wanEnable = wanEnable;
-    nemo->clientEnable = clientEnable;
 
     close_query(nemo->index_query);
     close_query(nemo->name_query);
     close_query(nemo->addr_query);
     close_query(nemo->mtu_query);
     close_query(nemo->intf_to_monitor_query);
-    free(nemo->intf_to_monitor_name);
     close_query(nemo->status_query);
+
+    free(nemo->name);
+    free(nemo->family);
+    free(nemo->intf_to_monitor_name);
+
+    nemo->name = name;
+    nemo->family = family;
+    nemo->wanEnable = wanEnable;
+    nemo->clientEnable = clientEnable;
+    nemo->intf_to_monitor_name = NULL;
+
 #ifdef QUERY_MCAST_IPTV_INTF
     amxp_timer_delete(&nemo->timer_delay_status_up);
     close_query(nemo->mcast_iptv_ifindex_query);
@@ -536,18 +536,20 @@ static void mcastd_netmodel_writeIntf(amxd_object_t* object) {
         amxp_timer_stop(nemo->timer_restart_status_query);
     }
 
-    nemo->index_query = netmodel_openQuery_getFirstParameter(name, "mcastd_core",
+    SAH_TRACEZ_INFO(ME, "Open netmodel query for intf : %s", object->name);
+
+    nemo->index_query = netmodel_openQuery_getFirstParameter(name, "tr181-mcastd",
                                                              "NetDevIndex", flag, NULL, mcastd_netmodel_indexHandler,
                                                              object);
-    nemo->name_query = netmodel_openQuery_getFirstParameter(name, "mcastd_core",
+    nemo->name_query = netmodel_openQuery_getFirstParameter(name, "tr181-mcastd",
                                                             "NetDevName", flag, NULL, mcastd_netmodel_nameHandler,
                                                             object);
     if(addrflag) {
         nemo->addr_query = netmodel_openQuery_luckyAddrAddress(name,
-                                                               "mcastd_core", addrflag, NULL, mcastd_netmodel_addrHandler,
+                                                               "tr181-mcastd", addrflag, NULL, mcastd_netmodel_addrHandler,
                                                                object);
     }
-    nemo->mtu_query = netmodel_openQuery_getFirstParameter(name, "mcastd_core",
+    nemo->mtu_query = netmodel_openQuery_getFirstParameter(name, "tr181-mcastd",
                                                            "MTU", flag, NULL, mcastd_netmodel_mtuHandler,
                                                            object);
 
@@ -559,6 +561,7 @@ static void mcastd_netmodel_writeIntf(amxd_object_t* object) {
              * monitor the status. That query is intf_to_monitor_query. Its
              * callback function uses the AMX timer timer_restart_status_query.
              */
+            SAH_TRACEZ_INFO(ME, "WAN & Client ENABLED : Start netmodel query to find out which interface to monitor");
             if(!nemo->timer_restart_status_query) {
                 SAH_TRACEZ_INFO(ME, "Create timer_restart_status_query");
                 amxp_timer_new(&nemo->timer_restart_status_query, handle_restart_status_query, object);
@@ -569,10 +572,10 @@ static void mcastd_netmodel_writeIntf(amxd_object_t* object) {
 
             if(nemo->timer_restart_status_query) {
 #ifdef QUERY_MCAST_IPTV_INTF
-                nemo->intf_to_monitor_query = netmodel_openQuery_getFirstParameter(name, "mcastd_core",
+                nemo->intf_to_monitor_query = netmodel_openQuery_getFirstParameter(name, "tr181-mcastd",
                                                                                    "Name", "mcast-iptv", NULL, mcastd_netmodel_intfToMonitorHandler, object);
 #else
-                nemo->intf_to_monitor_query = netmodel_openQuery_luckyIntf(name, "mcastd_core", flag,
+                nemo->intf_to_monitor_query = netmodel_openQuery_luckyIntf(name, "tr181-mcastd", flag,
                                                                            NULL, mcastd_netmodel_intfToMonitorHandler, object);
 #endif
                 if(!nemo->intf_to_monitor_query) {
@@ -581,7 +584,8 @@ static void mcastd_netmodel_writeIntf(amxd_object_t* object) {
                 }
             }
         } else {
-            nemo->status_query = netmodel_openQuery_isUp(name, "mcastd_core", flag, NULL,
+            SAH_TRACEZ_INFO(ME, "WAN ENABLED & Client DISABLED : Query interface status");
+            nemo->status_query = netmodel_openQuery_isUp(name, "tr181-mcastd", flag, NULL,
                                                          mcastd_netmodel_statusHandler, object);
         }
     }
@@ -596,7 +600,7 @@ static void mcastd_netmodel_writeIntf(amxd_object_t* object) {
      */
     if(wanEnable) {
         if(clientEnable) {
-            nemo->mcast_iptv_ifindex_query = netmodel_openQuery_getFirstParameter(name, "mcastd_core",
+            nemo->mcast_iptv_ifindex_query = netmodel_openQuery_getFirstParameter(name, "tr181-mcastd",
                                                                                   "NetDevIndex", "mcast-iptv", NULL, mcastd_netmodel_mcastIptvIfindexHandler,
                                                                                   object);
         } else {
@@ -607,10 +611,11 @@ static void mcastd_netmodel_writeIntf(amxd_object_t* object) {
 }
 
 static void mcastd_netmodel_delIntf(amxd_object_t* object) {
-    mcastd_netmodel_t* nemo = mcastd_getObjectUserData(object, mcastd_netmodel_key);
-    if(!nemo) {
-        return;
-    }
+    mcastd_netmodel_t* nemo = NULL;
+
+    nemo = mcastd_getObjectUserData(object, mcastd_netmodel_key);
+    when_null_trace(nemo, exit, ERROR, "Failed to get mcastd_netmodel_t object")
+
     mcastd_delObjectUserData(object, mcastd_netmodel_key);
     close_query(nemo->index_query);
     close_query(nemo->name_query);
@@ -627,6 +632,8 @@ static void mcastd_netmodel_delIntf(amxd_object_t* object) {
     free(nemo->name);
     free(nemo->family);
     free(nemo);
+exit:
+    return;
 }
 
 __attribute__((constructor))

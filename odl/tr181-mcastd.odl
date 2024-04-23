@@ -1,6 +1,9 @@
+#include "mod_sahtrace.odl";
+
 %config {
     name = "tr181-mcastd";
 
+    storage-type = "odl";
     storage-path = "${rw_data_path}/${name}";
 
     odl = {
@@ -19,18 +22,19 @@
 
     trace-zones = {
         core = "${default_trace_zone_level}",
-        netmodel = "${default_trace_zone_level}"
+        netmodel = "${default_trace_zone_level}",
+        netlink = "${default_trace_zone_level}",
+        fcall = "${default_trace_zone_level}",
+        snooper = "${default_trace_zone_level}"
     };
 }
 
-#include "mod_sahtrace.odl";
-import "libmcastd.so" as mcastd;
-
-include "mcastd_definition.odl";
-// should be done by amxrt now #include "extensions/";
+import "libmcastd.so" as "${name}";
 
 requires "NetModel.Intf.";
 
+include "mcastd_definition.odl";
+
 %define {
-    entry-point mcastd.main;
+    entry-point tr181-mcastd.main;
 }

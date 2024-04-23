@@ -1,8 +1,8 @@
 %populate {
 	object MCASTD {
 		object Intf {
-			instance add("iptv") {
-				parameter NetmodelIntf = "Device.Logical.Interface.6.";
+			instance add("wan") {
+				parameter NetmodelIntf = "Device.Logical.Interface.1.";
 				parameter ClientEnable = 1;
 				parameter WANEnable = 1;
 				parameter MRTOIFEnable=0;

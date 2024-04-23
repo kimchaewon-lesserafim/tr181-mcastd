@@ -62,7 +62,6 @@ typedef void (* mcastd_notifyHandler)(amxc_var_t* notification);
 
 
 void _opt_notif_enable_changed(const char* const, const amxc_var_t* const, void* const);
-void _netlink_trace_enable_changed(const char* const, const amxc_var_t* const, void* const);
 void _tuner_changed(const char* const, const amxc_var_t* const, void* const);
 void _intf_changed(const char* const, const amxc_var_t* const, void* const);
 

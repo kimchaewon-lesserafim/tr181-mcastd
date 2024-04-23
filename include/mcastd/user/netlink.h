@@ -76,8 +76,6 @@ struct nlmsghdr* mcastdnl_sendinit(void);
 int mcastdnl_send(__u16 type, __u16 payload);
 int mcastdnl_recv(int flags);
 
-void mcastdnl_trace(int enable);
-
 void mcastdnl_join(int group);
 void mcastdnl_leave(int group);
 

@@ -3,7 +3,6 @@
     	event "mcastd";
 
     	%persistent bool OptionalNotificationsEnable;
-    	%persistent bool NetlinkTraceEnable;
 
     	void reconfigure();
 
@@ -51,6 +50,9 @@
     		%persistent bool ForceCompat;
     		%persistent bool ClientEnable;
     		%persistent bool WANEnable;
+			%persistent int32 MaxGroups {
+				default -1;
+			}
 
     		/**
     		 * True if the interface does not support multicast (yet).
@@ -182,9 +184,6 @@
 %populate {
 	on event "dm:object-changed" call opt_notif_enable_changed
 	    filter 'path matches "^MCASTD\.$" && contains("parameters.OptionalNotificationsEnable")';
-
-	on event "dm:object-changed" call netlink_trace_enable_changed
-	    filter 'path matches "^MCASTD\.$" && contains("parameters.NetlinkTraceEnable")';
 
 	on event "dm:object-changed" call tuner_changed
 	    filter 'path matches "^MCASTD\.Tuner\.$"';

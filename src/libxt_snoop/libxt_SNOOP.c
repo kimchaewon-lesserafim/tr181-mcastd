@@ -52,55 +52,33 @@
 **
 ****************************************************************************/
 
-#ifndef __MCASTD_COMMON_KAMX_H__
-#define __MCASTD_COMMON_KAMX_H__
+#include <stdio.h>
+#include <string.h>
+#include <stdlib.h>
 
-#include <linux/errno.h>
+#include <xtables.h>
 
-#include <mcastd/common/netlink.h>
-#include <mcastd/common/kvariant.h>
-
-enum kamx_object_property {
-    KAMX_OBJECT_PROPERTY_PATH,   // string
-    KAMX_OBJECT_PROPERTY_PARAMS, // map<name, variant>
-    KAMX_OBJECT_PROPERTY_COUNT
-};
-
-enum kamx_notify_property {
-    KAMX_NOTIFY_PROPERTY_PATH,   // string
-    KAMX_NOTIFY_PROPERTY_TYPE,   // uint
-    KAMX_NOTIFY_PROPERTY_NAME,   // string
-    KAMX_NOTIFY_PROPERTY_PARAMS, // map<name, variant>
-    KAMX_NOTIFY_PROPERTY_COUNT
-};
-
-enum kamx_fcall_property {
-    KAMX_FCALL_PROPERTY_PATH,   // string
-    KAMX_FCALL_PROPERTY_NAME,   // string
-    KAMX_FCALL_PROPERTY_RETVAL, // variant
-    KAMX_FCALL_PROPERTY_ARGS,   // map<name, variant>
-    KAMX_FCALL_PROPERTY_ERROR,  // uint
-    KAMX_FCALL_PROPERTY_COUNT
-};
-
-enum kamx_notify_type {
-    KAMX_NOTIFY_TYPE_MDB = 101,
-    KAMX_NOTIFY_TYPE_QUERY,
-    KAMX_NOTIFY_TYPE_EXTRA_MIN
-};
-
-static inline int kamx_sanity_check(struct nlmsghdr* nlh) {
-    struct kvar* var = NLMSG_DATA(nlh);
-    if(nlh->nlmsg_len < NLMSG_LENGTH(sizeof(struct kvarhdr))) {
-        return -EINVAL;
-    }
-    if(nlh->nlmsg_len < NLMSG_LENGTH(KVAR_LENGTH(var))) {
-        return -EINVAL;
-    }
-    if(var->hdr.type != KVARTYPE_LIST) {
-        return -EINVAL;
-    }
-    return kvar_validate(var);
+static void
+print(const void* ip, const struct xt_entry_target* target, int numeric) {
+    (void) ip; (void) target; (void) numeric;
+    printf("SNOOP");
 }
 
-#endif
+static struct xtables_target snoop = {
+    .next = NULL,
+    .name = "SNOOP",
+    .version = XTABLES_VERSION,
+    .size = 0,
+    .userspacesize = 0,
+    .help = NULL,
+    .init = NULL,
+    .parse = NULL,
+    .final_check = NULL,
+    .print = &print,
+    .save = NULL,
+    .extra_opts = NULL
+};
+
+void _init(void) {
+    xtables_register_target(&snoop);
+}

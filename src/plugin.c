@@ -81,7 +81,7 @@
 #include <mcastd/user/fcall.h>
 
 #define ME "core"
-#define MCASTD_LIB_DIR "/usr/lib/mcastd-ext/"
+#define MCASTD_LIB_DIR "/usr/lib/amx/mcastd-ext/"
 
 static amxd_dm_t* dmref = NULL;
 static amxo_parser_t* parserref = NULL;
@@ -149,15 +149,15 @@ void mcastd_shprintf(const char* format, ...) {
         /* parent */
         int wstatus = 0;
         if(waitpid(pid, &wstatus, 0) == -1) {
-            SAH_TRACE_ERROR("waitpid() failed: %m");
+            SAH_TRACEZ_ERROR(ME, "waitpid() failed: %m");
         } else if(WIFEXITED(wstatus)) {
             const int rc = WEXITSTATUS(wstatus);
             if(rc != 0) {
-                SAH_TRACE_ERROR("'%s' failed with rc=%d", cmdbuf, rc);
+                SAH_TRACEZ_ERROR(ME, "'%s' failed with rc=%d", cmdbuf, rc);
             }
         } else if(WIFSIGNALED(wstatus)) {
-            SAH_TRACE_ERROR("'%s' failed: killed by signal %d", cmdbuf,
-                            WTERMSIG(wstatus));
+            SAH_TRACEZ_ERROR(ME, "'%s' failed: killed by signal %d", cmdbuf,
+                             WTERMSIG(wstatus));
         }
 
     } else if(pid == 0) {
@@ -174,11 +174,11 @@ void mcastd_shprintf(const char* format, ...) {
          * successfully launches the command, but the command itself fails,
          * execl() does not return.
          */
-        SAH_TRACE_ERROR("execl(%s) failed: %m", cmdbuf);
+        SAH_TRACEZ_ERROR(ME, "execl(%s) failed: %m", cmdbuf);
         exit(-1);
     } else {
-        SAH_TRACE_ERROR("fork failed: %m");
-        SAH_TRACE_ERROR("=> unable to run: '%s'", cmdbuf);
+        SAH_TRACEZ_ERROR(ME, "fork failed: %m");
+        SAH_TRACEZ_ERROR(ME, "=> unable to run: '%s'", cmdbuf);
     }
 }
 
@@ -199,28 +199,29 @@ static bool mcastd_pathMatch(const char* pattern, const char* path) {
 static void mcastd_addObjectHandler(amxc_llist_t* list,
                                     const char* path, mcastd_objectHandler handle) {
     mcastd_objh_t* objh = calloc(1, sizeof(mcastd_objh_t));
-    if(!objh) {
-        SAH_TRACE_ERROR("calloc() failed");
-        return;
-    }
+    when_null_trace(objh, exit, ERROR, "calloc() failed");
     objh->path = path;
     objh->handle = handle;
     amxc_llist_append(list, &objh->it);
+
+exit:
+    return;
 }
 
 static void mcastd_delObjectHandler(amxc_llist_t* list,
                                     const char* path, mcastd_objectHandler handle) {
-    mcastd_objh_t* objh;
+    mcastd_objh_t* objh = NULL;
     for(objh = (mcastd_objh_t*) amxc_llist_get_first(list); objh;
         objh = (mcastd_objh_t*) amxc_llist_it_get_next(&objh->it)) {
         if(!strcmp(path, objh->path) && (handle == objh->handle)) {
             break;
         }
     }
-    if(!objh) {
-        return;
-    }
+
+    when_null_trace(objh, exit, WARNING, "Object handler not found at path %s", path);
     amxc_llist_it_take(&objh->it);
+
+exit:
     free(objh);
 }
 
@@ -241,31 +242,27 @@ void mcastd_delObjectDelHandler(const char* path, mcastd_objectHandler handle) {
 }
 
 void mcastd_addObjectUserData(amxd_object_t* object, void* key, void* data) {
+    mcastd_userdata_t* userdata = NULL;
     mcastd_object_t* obj = (mcastd_object_t*) object->priv;
-    if(!obj) {
+    if(obj == NULL) {
         obj = (mcastd_object_t*) calloc(1, sizeof(mcastd_object_t));
-        if(!obj) {
-            SAH_TRACE_ERROR("calloc failed");
-            return;
-        }
+        when_null_trace(obj, exit, ERROR, "calloc() failed");
         object->priv = obj;
     }
-    mcastd_userdata_t* userdata = calloc(1, sizeof(mcastd_userdata_t));
-    if(!userdata) {
-        SAH_TRACE_ERROR("calloc failed");
-        return;
-    }
+    userdata = calloc(1, sizeof(mcastd_userdata_t));
+    when_null_trace(userdata, exit, ERROR, "calloc() failed");
     userdata->key = key;
     userdata->data = data;
     amxc_llist_append(&obj->userdata, &userdata->it);
+
+exit:
+    return;
 }
 
 void mcastd_delObjectUserData(amxd_object_t* object, void* key) {
+    mcastd_userdata_t* userdata = NULL;
     mcastd_object_t* obj = (mcastd_object_t*) object->priv;
-    if(!obj) {
-        return;
-    }
-    mcastd_userdata_t* userdata;
+    when_null_trace(obj, exit, WARNING, "Cannot get private data from object.");
     for(userdata = (mcastd_userdata_t*) amxc_llist_get_first(&obj->userdata);
         userdata;
         userdata = (mcastd_userdata_t*)
@@ -274,28 +271,31 @@ void mcastd_delObjectUserData(amxd_object_t* object, void* key) {
             break;
         }
     }
-    if(!userdata) {
-        return;
-    }
+    when_null_trace(userdata, exit, WARNING, "Userdata not found in private data.");
     amxc_llist_it_take(&userdata->it);
+
+exit:
     free(userdata);
 }
 
 void* mcastd_getObjectUserData(amxd_object_t* object, void* key) {
+    mcastd_userdata_t* userdata = NULL;
+    void* data = NULL;
     mcastd_object_t* obj = (mcastd_object_t*) object->priv;
-    if(!obj) {
-        return NULL;
-    }
-    mcastd_userdata_t* userdata;
+    when_null_trace(obj, exit, WARNING, "Cannot get private data from object '%s'", object->name);
     for(userdata = (mcastd_userdata_t*) amxc_llist_get_first(&obj->userdata);
         userdata;
         userdata = (mcastd_userdata_t*)
             amxc_llist_it_get_next(&userdata->it)) {
         if(userdata->key == key) {
-            return userdata->data;
+            data = userdata->data;
+            break;
         }
     }
-    return NULL;
+    when_null_trace(userdata, exit, WARNING, "Userdata not found in private data.");
+
+exit:
+    return data;
 }
 
 
@@ -305,7 +305,7 @@ static int mcastdnl_handleObj(struct nlmsghdr* nlh) {
     amxd_trans_init(&trans);
     amxd_trans_set_attr(&trans, amxd_tattr_change_ro, true);
     if(kamx_sanity_check(nlh)) {
-        SAH_TRACE_WARNING("Received short or invalid message");
+        SAH_TRACEZ_WARNING(ME, "Received short or invalid message");
         amxd_trans_clean(&trans);
         return 0;
     }
@@ -313,10 +313,13 @@ static int mcastdnl_handleObj(struct nlmsghdr* nlh) {
     v1 = kvar_list_val(v0, KAMX_OBJECT_PROPERTY_PATH);
     char* path = kvar_string_val(v1);
     if(!path) {
-        SAH_TRACE_WARNING("Object message has no path");
+        SAH_TRACEZ_WARNING(ME, "Object message has no path");
         amxd_trans_clean(&trans);
         return 0;
     }
+
+    SAH_TRACEZ_INFO(ME, "Handling object with path %s and msg type %d", path, nlh->nlmsg_type);
+
     amxd_object_t* object;
     object = amxd_dm_findf(get_dm(), "%s", path);
     if(object || (nlh->nlmsg_type != MCASTDNL_TYPE_NEWOBJ)) {
@@ -326,22 +329,14 @@ static int mcastdnl_handleObj(struct nlmsghdr* nlh) {
         goto skip_create;
     }
     char* key = strrchr(path, '.');
-    if(!key) {
-        goto skip_create;
-    }
+    when_null(key, skip_create);
     *key++ = '\0';
     object = amxd_dm_findf(get_dm(), "%s", path);
-    if(!object) {
-        goto skip_create;
-    }
+    when_null(object, skip_create);
     amxd_trans_select_object(&trans, object);
     amxd_trans_add_inst(&trans, 0, key);
 skip_create:
-    if(!object) {
-        SAH_TRACE_WARNING("Object %s not found", path);
-        amxd_trans_clean(&trans);
-        return 0;
-    }
+    when_null_trace(object, exit, WARNING, "Object %s not found", path);
     if(nlh->nlmsg_type == MCASTDNL_TYPE_DELOBJ) {
         amxd_trans_select_object(&trans, amxd_object_get_parent(object));
         amxd_trans_del_inst(&trans, 0, amxd_object_get_name(object, AMXD_OBJECT_NAMED));
@@ -358,18 +353,20 @@ skip_create:
         amxd_trans_set_param(&trans, kvar_map_key(v1, i), &variant);
     }
     amxc_var_clean(&variant);
+
 skip_params:
     status = amxd_trans_apply(&trans, get_dm());
     if(status != amxd_status_ok) {
-        SAH_TRACE_ERROR("Transaction failed: %d", status);
+        SAH_TRACEZ_ERROR(ME, "Transaction failed: %d", status);
     }
+exit:
     amxd_trans_clean(&trans);
     return 0;
 }
 
 static int mcastdnl_handleNotify(struct nlmsghdr* nlh) {
     if(kamx_sanity_check(nlh)) {
-        SAH_TRACE_WARNING("Received short or invalid message");
+        SAH_TRACEZ_WARNING(ME, "Received short or invalid message");
         return 0;
     }
     // build notification
@@ -381,9 +378,12 @@ static int mcastdnl_handleNotify(struct nlmsghdr* nlh) {
     v1 = kvar_list_val(v0, KAMX_NOTIFY_PROPERTY_NAME);
     char* name = kvar_string_val(v1);
     if(!type) {
-        SAH_TRACE_WARNING("Notification has no type");
+        SAH_TRACEZ_WARNING(ME, "Notification has no type");
         return 0;
     }
+
+    SAH_TRACEZ_INFO(ME, "Handling notify with path %s", path);
+
     amxc_var_t notification;
     amxc_var_init(&notification);
     amxc_var_set_type(&notification, AMXC_VAR_ID_HTABLE);
@@ -481,8 +481,9 @@ skip_params:
 }
 
 static void handleObject(amxd_object_t* object, amxc_llist_t* list) {
+    mcastd_objh_t* h = NULL;
     char* path = amxd_object_get_path(object, AMXD_OBJECT_NAMED);
-    mcastd_objh_t* h;
+    when_null_trace(path, exit, ERROR, "Cannot get object path.");
     for(h = (mcastd_objh_t*) amxc_llist_get_first(list); h;
         h = (mcastd_objh_t*) amxc_llist_it_get_next(&h->it)) {
         if(!mcastd_pathMatch(h->path, path? :"")) {
@@ -490,6 +491,7 @@ static void handleObject(amxd_object_t* object, amxc_llist_t* list) {
         }
         h->handle(object);
     }
+exit:
     free(path);
 }
 
@@ -510,26 +512,25 @@ static amxd_status_t mcastd_delObject(amxd_object_t* object,
                                       UNUSED const amxc_var_t* const args,
                                       UNUSED amxc_var_t* const retval,
                                       UNUSED void* priv) {
+    amxd_status_t status = amxd_status_unknown_error;
     pushObject(object, MCASTDNL_TYPE_DELOBJ);
     handleObject(object, &mcastd_objhDel);
     mcastd_object_t* obj = (mcastd_object_t*) object->priv;
-    if(!obj) {
-        return amxd_status_ok;
+    if(obj != NULL) {
+        when_false_trace(amxc_llist_is_empty(&obj->userdata), exit, ERROR, "Somebody forgot to clean up his mess!");
     }
-    if(!amxc_llist_is_empty(&obj->userdata)) {
-        SAH_TRACE_ERROR("Somebody forgot to clean up his mess!");
-    }
+    status = amxd_status_ok;
+exit:
     free(obj);
-    return amxd_status_ok;
+    return status;
 }
 
 static void mcastd_defaultDone(mcastd_fcall_t* fcall) {
-    if(mcastd_fcall_state(fcall) == mcastd_fcall_state_canceled) {
-        return;
-    }
+    when_true_trace(mcastd_fcall_state(fcall) == mcastd_fcall_state_canceled, exit, INFO, "fcall canceled");
     amxd_status_t status = (mcastd_fcall_error(fcall) != 0) ? amxd_status_unknown_error : amxd_status_ok;
-
     amxd_function_deferred_done(mcastd_fcall_callid(fcall), status, NULL, mcastd_fcall_retval(fcall));
+exit:
+    return;
 }
 
 static void mcastd_defaultCancel(UNUSED uint64_t call_id, void* userdata) {
@@ -544,27 +545,24 @@ static amxd_status_t mcastd_defaultExec(amxd_object_t* object,
                                         amxc_var_t* retval) {
     amxd_status_t status = amxd_status_unknown_error;
     char* path = amxd_object_get_path(object, AMXD_OBJECT_NAMED);
-    mcastd_fcall_t* fcall = mcastd_fcall_create(path? :"",
+    when_null_trace(path, exit, ERROR, "Cannot get object path.");
+    mcastd_fcall_t* fcall = mcastd_fcall_create(path,
                                                 amxd_function_get_name(func),
                                                 args, retval, mcastd_defaultDone, NULL);
-    free(path);
-    if(!fcall) {
-        SAH_TRACE_ERROR("mcastd_fcall_create() failed.");
-        goto exit;
-    }
+    when_null_trace(fcall, exit, ERROR, "mcastd_fcall_create() failed.");
     status = amxd_function_defer(func, mcastd_fcall_callidref(fcall), retval, mcastd_defaultCancel, fcall);
-    if(status == amxd_status_ok) {
-        status = amxd_status_deferred;
-    } else {
-        SAH_TRACE_ERROR("amxd_function_defer() failed.");
-    }
+    when_failed_trace(status, exit, ERROR, "amxd_function_defer() failed.");
+    status = amxd_status_deferred;
+
 exit:
+    free(path);
     return status;
 }
 
 static void mcastd_reconfigure(amxd_object_t* object, bool handle_object) {
     pushObject(object, MCASTDNL_TYPE_NEWOBJ);
     if(handle_object) {
+        SAH_TRACEZ_INFO(ME, "Reconfigure handling object %s", object->name);
         handleObject(object, &mcastd_objhWrite);
     }
 
@@ -580,33 +578,29 @@ static void mcastd_reconfigure(amxd_object_t* object, bool handle_object) {
 
 static void mcastd_loadPlugin(const char* name) {
     char* path = NULL;
-    if(asprintf(&path, MCASTD_LIB_DIR "%s", name) == -1) {
-        SAH_TRACE_ERROR("asprintf() failed");
-        goto leave;
-    }
+    mcastd_plugin_t* plugin = NULL;
 
+    int r = asprintf(&path, MCASTD_LIB_DIR "%s", name);
+    when_true_trace(r == -1, exit, ERROR, "asprintf() failed with path : "MCASTD_LIB_DIR "%s", name)
     if(strstr(name, ".so")) {
-        mcastd_plugin_t* plugin = calloc(1, sizeof(mcastd_plugin_t));
-        if(!plugin) {
-            SAH_TRACE_ERROR("calloc failed");
-            goto leave;
-        }
+        plugin = calloc(1, sizeof(mcastd_plugin_t));
+        when_null_trace(plugin, exit, ERROR, "Calloc failed")
         plugin->handle = dlopen(path, RTLD_NOW);
         if(!plugin->handle) {
             const char* err = dlerror();
             (void) err;
-            SAH_TRACE_ERROR("Could not open %s: %s", path, err);
+            SAH_TRACEZ_ERROR(ME, "Could not open %s: %s", path, err);
             free(plugin);
-            goto leave;
+            goto exit;
         }
         amxc_llist_append(&mcastd_plugins, &plugin->it);
+        SAH_TRACEZ_INFO(ME, "Plugin %s loaded", name);
     }
-leave:
+exit:
     free(path);
 }
 
 static void mcastd_setDefaultHandlers(amxd_object_t* object) {
-    // write action has been replaced by 'dm:object-changed' event handler
     amxd_object_add_action_cb(object, action_object_destroy, mcastd_delObject, NULL);
     amxd_object_for_each(function, it, object) {
         amxd_function_t* func = amxc_container_of(it, amxd_function_t, it);
@@ -635,8 +629,10 @@ amxd_status_t _reconfigure(amxd_object_t* object,
 static void enable_optional_notifications(bool join) {
     if(join) {
         mcastdnl_join(MCASTDNL_GROUP_AMX_OPTIONAL);
+        SAH_TRACEZ_INFO(ME, "Joined MCASTDNL_GROUP_AMX_OPTIONAL");
     } else {
         mcastdnl_leave(MCASTDNL_GROUP_AMX_OPTIONAL);
+        SAH_TRACEZ_INFO(ME, "Leaved MCASTDNL_GROUP_AMX_OPTIONAL");
     }
 }
 
@@ -646,28 +642,24 @@ void _opt_notif_enable_changed(UNUSED const char* const sig_name,
     enable_optional_notifications(GETP_BOOL(event_data, "parameters.OptionalNotificationsEnable.to"));
 }
 
-static void enable_netlink_trace(bool enable) {
-    mcastdnl_trace(enable);
-}
-
-void _netlink_trace_enable_changed(UNUSED const char* const sig_name,
-                                   const amxc_var_t* const event_data,
-                                   UNUSED void* const priv) {
-    enable_netlink_trace(GETP_BOOL(event_data, "parameters.NetlinkTraceEnable.to"));
-}
-
 void _tuner_changed(UNUSED const char* const sig_name,
                     const amxc_var_t* const event_data,
                     UNUSED void* const priv) {
     amxd_object_t* object = amxd_dm_signal_get_object(get_dm(), event_data);
+    when_null_trace(object, exit, ERROR, "Cannot get object from event.");
     mcastd_writeObject(object, NULL, action_invalid, NULL, NULL, NULL);
+exit:
+    return;
 }
 
 void _intf_changed(UNUSED const char* const sig_name,
                    const amxc_var_t* const event_data,
                    UNUSED void* const priv) {
     amxd_object_t* object = amxd_dm_signal_get_object(get_dm(), event_data);
+    when_null_trace(object, exit, ERROR, "Cannot get object from event.");
     mcastd_writeObject(object, NULL, action_invalid, NULL, NULL, NULL);
+exit:
+    return;
 }
 
 static void mcastdnl_peerRead(UNUSED int fd, UNUSED void* data) {
@@ -675,28 +667,26 @@ static void mcastdnl_peerRead(UNUSED int fd, UNUSED void* data) {
 }
 
 static bool plugin_initialize(void) {
-    int rv = 0;
-    mcastdnl_join(MCASTDNL_GROUP_AMX_ALWAYS);
-
-    amxd_object_t* root = amxd_dm_findf(get_dm(), "MCASTD");
-    enable_optional_notifications(amxd_object_get_value(bool, root, "OptionalNotificationsEnable", NULL));
-    enable_netlink_trace(amxd_object_get_value(bool, root, "NetlinkTraceEnable", NULL));
-
-    // load extensions
     struct dirent* dirent = NULL;
     DIR* dir = NULL;
+    amxd_object_t* root = NULL;
+    bool ret = false;
+    int rv = -1;
+
+    mcastdnl_join(MCASTDNL_GROUP_AMX_ALWAYS);
+
+    root = amxd_dm_findf(get_dm(), "MCASTD");
+    when_null_trace(root, exit, ERROR, "Cannot get root object.");
+
+    // load extensions
     dir = opendir(MCASTD_LIB_DIR);
-    if(!dir) {
-        SAH_TRACE_ERROR("Failed to open" MCASTD_LIB_DIR);
-        goto skip_plugins;
-    }
-    while((dirent = readdir(dir))) {
-        mcastd_loadPlugin(dirent->d_name);
-    }
-skip_plugins:
-    if(dir) {
+    if(dir != NULL) {
+        while((dirent = readdir(dir))) {
+            mcastd_loadPlugin(dirent->d_name);
+        }
         closedir(dir);
-        dir = NULL;
+    } else {
+        SAH_TRACEZ_ERROR(ME, "Failed to open" MCASTD_LIB_DIR);
     }
 
     // set default handlers
@@ -707,7 +697,7 @@ skip_plugins:
         SAH_TRACEZ_ERROR(ME, "Parsing Error: %s\n", amxo_parser_get_message(get_parser()));
     }
 
-    // push config to kernel
+    enable_optional_notifications(amxd_object_get_value(bool, root, "OptionalNotificationsEnable", NULL));
     mcastd_reconfigure(root, true);
 
     // register netlink callbacks
@@ -718,8 +708,11 @@ skip_plugins:
     mcastdnl_register(MCASTDNL_TYPE_NOTIFY, mcastdnl_handleNotify,
                       mcastdnl_print, NULL);
 
-    amxo_connection_add(get_parser(), mcastdnl_fd(), mcastdnl_peerRead, NULL, AMXO_CUSTOM, NULL);
-    return true;
+    rv = amxp_connection_add(mcastdnl_fd(), mcastdnl_peerRead, NULL, AMXO_CUSTOM, NULL);
+    when_failed_trace(rv, exit, ERROR, "Cannot add file descriptor.");
+    ret = true;
+exit:
+    return ret;
 }
 
 static void plugin_cleanup(void) {
@@ -734,7 +727,7 @@ static void plugin_cleanup(void) {
     mcastdnl_unregister(MCASTDNL_TYPE_DELOBJ);
     mcastdnl_unregister(MCASTDNL_TYPE_NOTIFY);
 
-    amxo_connection_remove(get_parser(), mcastdnl_fd());
+    amxp_connection_remove(mcastdnl_fd());
 }
 
 int _main(int reason,

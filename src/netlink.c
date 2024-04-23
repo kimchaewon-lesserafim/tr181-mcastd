@@ -66,11 +66,10 @@
 
 #include <mcastd/user/netlink.h>
 
-#define ME "core"
+#define ME "netlink"
 
 static int mcastdnl_sock = -1;
 static __u32 mcastdnl_pid = 0;
-static int mcastdnl_tracing = 0;
 static int mcastdnl_groups[MCASTDNL_GROUP_COUNT];
 
 static struct {
@@ -166,19 +165,17 @@ int mcastdnl_send(__u16 type, __u16 payload) {
     nlh->nlmsg_len = NLMSG_LENGTH(payload);
     nlh->nlmsg_seq = ({static int nlmsg_seq = 0; ++nlmsg_seq;});
     nlh->nlmsg_pid = mcastdnl_pid;
-    if(mcastdnl_tracing) {
-        SAH_TRACE_FATAL("Send message #%lu: %s",
-                        (unsigned long) nlh->nlmsg_seq,
-                        mcastdnl_print(nlh));
-    }
+    SAH_TRACEZ_INFO(ME, "Send message #%lu: %s",
+                    (unsigned long) nlh->nlmsg_seq,
+                    mcastdnl_print(nlh));
     if(nlh->nlmsg_len > MCASTD_MAXNLMSGSIZE) {
-        SAH_TRACE_ERROR("Message is too big -> reject");
+        SAH_TRACEZ_ERROR(ME, "Message is too big -> reject");
         return -EINVAL;
     }
     int ret = sendto(mcastdnl_sock, nlh, nlh->nlmsg_len, 0,
                      (struct sockaddr*) &addr, sizeof(struct sockaddr_nl));
     if(ret < 0) {
-        SAH_TRACE_ERROR("sendto() failed: %m");
+        SAH_TRACEZ_ERROR(ME, "sendto() failed: %m");
     }
     return ret;
 }
@@ -197,9 +194,9 @@ static __attribute__((noinline)) void mcastdnl_err(struct nlmsgerr* nlerr) {
         return;
     }
 fallback:
-    SAH_TRACE_ERROR("Error %d (%s) received for request #%u: %s",
-                    -nlerr->error, strerror(-nlerr->error),
-                    nlh->nlmsg_seq, mcastdnl_print(nlh));
+    SAH_TRACEZ_ERROR(ME, "Error %d (%s) received for request #%u: %s",
+                     -nlerr->error, strerror(-nlerr->error),
+                     nlh->nlmsg_seq, mcastdnl_print(nlh));
 }
 
 int mcastdnl_recv(int flags) {
@@ -207,14 +204,14 @@ int mcastdnl_recv(int flags) {
     int ret = recv(mcastdnl_sock, nlh, MCASTD_MAXNLMSGSIZE, flags);
     if(ret < 0) {
         if((errno != EAGAIN) && (errno != EWOULDBLOCK) && (errno != EINTR)) {
-            SAH_TRACE_ERROR("recv() failed: %m");
+            SAH_TRACEZ_ERROR(ME, "recv() failed: %m");
         }
         return ret;
     } else if(ret < (int) sizeof(struct nlmsghdr)) {
-        SAH_TRACE_ERROR("recv() returned short message -> ignore");
+        SAH_TRACEZ_ERROR(ME, "recv() returned short message -> ignore");
         return ret;
     } else if(ret < (int) nlh->nlmsg_len) {
-        SAH_TRACE_ERROR("recv() returned truncated message -> ignore");
+        SAH_TRACEZ_ERROR(ME, "recv() returned truncated message -> ignore");
         return ret;
     }
     switch(nlh->nlmsg_type) {
@@ -230,27 +227,21 @@ int mcastdnl_recv(int flags) {
     }
     if((nlh->nlmsg_type < NLMSG_MIN_TYPE) ||
        (nlh->nlmsg_type >= MCASTDNL_TYPE_COUNT)) {
-        SAH_TRACE_WARNING("Unsupported message type: %u",
-                          nlh->nlmsg_type);
+        SAH_TRACEZ_WARNING(ME, "Unsupported message type: %u",
+                           nlh->nlmsg_type);
         return ret;
     }
     int type_index = nlh->nlmsg_type - NLMSG_MIN_TYPE;
-    if(mcastdnl_tracing) {
-        SAH_TRACE_FATAL("Received message #%lu: %s",
-                        (unsigned long) nlh->nlmsg_seq,
-                        mcastdnl_print(nlh));
-    }
+    SAH_TRACEZ_INFO(ME, "Received message #%lu: %s",
+                    (unsigned long) nlh->nlmsg_seq,
+                    mcastdnl_print(nlh));
     if(!mcastdnl_table[type_index].input) {
-        SAH_TRACEZ_INFO(ME, "Unsupported message type: %u",
-                        nlh->nlmsg_type);
+        SAH_TRACEZ_WARNING(ME, "Unsupported message type: %u",
+                           nlh->nlmsg_type);
         return ret;
     }
     mcastdnl_table[type_index].input(nlh);
     return ret;
-}
-
-void mcastdnl_trace(int enable) {
-    mcastdnl_tracing = enable;
 }
 
 static int mcastdnl_bind(void) {
@@ -268,14 +259,14 @@ static int mcastdnl_bind(void) {
     ret = bind(mcastdnl_sock, (struct sockaddr*) &addr,
                sizeof(struct sockaddr_nl));
     if(ret < 0) {
-        SAH_TRACE_ERROR("bind() failed: %m");
+        SAH_TRACEZ_ERROR(ME, "bind() failed: %m");
     }
     return ret;
 }
 
 void mcastdnl_join(int group) {
     if((group <= MCASTDNL_GROUP_NONE) || (group >= MCASTDNL_GROUP_COUNT)) {
-        SAH_TRACE_ERROR("Invalid group Id: %d", group);
+        SAH_TRACEZ_ERROR(ME, "Invalid group Id: %d", group);
         return;
     }
     mcastdnl_groups[group]++;
@@ -284,7 +275,7 @@ void mcastdnl_join(int group) {
 
 void mcastdnl_leave(int group) {
     if((group <= MCASTDNL_GROUP_NONE) || (group >= MCASTDNL_GROUP_COUNT)) {
-        SAH_TRACE_ERROR("Invalid group Id: %d", group);
+        SAH_TRACEZ_ERROR(ME, "Invalid group Id: %d", group);
         return;
     }
     if(mcastdnl_groups[group] <= 0) {
@@ -299,7 +290,7 @@ static void mcastd_netlink_init(void) {
     mcastdnl_pid = getpid();
     mcastdnl_sock = socket(AF_NETLINK, SOCK_DGRAM, NETLINK_MCASTD);
     if(mcastdnl_sock == -1) {
-        SAH_TRACE_ERROR("Could not connect to NETLINK_MCASTD");
+        SAH_TRACEZ_ERROR(ME, "Could not connect to NETLINK_MCASTD");
     }
     memset(mcastdnl_groups, 0, sizeof(mcastdnl_groups));
     mcastdnl_bind();

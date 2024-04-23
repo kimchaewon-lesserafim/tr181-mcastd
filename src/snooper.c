@@ -69,13 +69,15 @@
 
 #include <mcastd/user.h>
 
+#define ME "snooper"
+
 typedef struct mcastdsn_intf {
     char* netdev_name;
     bool igmp_snooping;
     bool mld_snooping;
 } mcastdsn_intf_t;
 
-static int mcastdsn_intf_dummy;
+static int mcastdsn_intf_dummy = 0;
 static void* mcastdsn_intf_key = &mcastdsn_intf_dummy;
 
 static int mcastdsn_rule_refcnt = 0;
@@ -83,9 +85,10 @@ static int mcastdsn_rule_refcnt = 0;
 static void mcastdsn_objectWriteHandler(amxd_object_t* object) {
     mcastdsn_intf_t* intf = mcastd_getObjectUserData(object, mcastdsn_intf_key);
     if(!intf) {
+        SAH_TRACEZ_WARNING(ME, "Failed to get mcastd_netmodel_t object");
         intf = calloc(1, sizeof(mcastdsn_intf_t));
         if(!intf) {
-            SAH_TRACE_ERROR("calloc failed");
+            SAH_TRACEZ_ERROR(ME, "calloc failed");
             return;
         }
         mcastd_addObjectUserData(object, mcastdsn_intf_key, intf);
@@ -172,6 +175,7 @@ static void mcastdsn_objectWriteHandler(amxd_object_t* object) {
 static void mcastdsn_objectDelHandler(amxd_object_t* object) {
     mcastdsn_intf_t* intf = mcastd_getObjectUserData(object, mcastdsn_intf_key);
     if(!intf) {
+        SAH_TRACEZ_ERROR(ME, "Failed to get mcastd_netmodel_t object");
         return;
     }
 

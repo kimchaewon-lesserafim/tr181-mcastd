@@ -68,6 +68,8 @@
 #include <mcastd/user/kvariant.h>
 #include <mcastd/user/netlink.h>
 
+#define ME "fcall"
+
 /* Info about function call on a object.
  *
  * - doneHandler: function the plugin must call when it has finished parsing the
@@ -138,14 +140,14 @@ mcastd_fcall_t* mcastd_fcall_create(const char* path, const char* name,
     (void) retval;
     mcastd_fcall_t* fcall = calloc(1, sizeof(mcastd_fcall_t));
     if(!fcall) {
-        SAH_TRACE_ERROR("calloc() failed");
+        SAH_TRACEZ_ERROR(ME, "calloc() failed");
         return NULL;
     }
     amxc_llist_append(&mcastd_fcalls, &fcall->it);
     fcall->path = strdup(path);
     fcall->name = strdup(name);
     if(!fcall->path || !fcall->name) {
-        SAH_TRACE_ERROR("strdup() failed");
+        SAH_TRACEZ_ERROR(ME, "strdup() failed");
         goto error;
     }
     amxc_var_init(&fcall->args);
@@ -237,7 +239,7 @@ static mcastd_fcall_t* mcastd_fcall_find(__u32 seq) {
         }
     }
     if(!fcall) {
-        SAH_TRACE_WARNING("No such fcall (seq=%u)", seq);
+        SAH_TRACEZ_WARNING(ME, "No such fcall (seq=%u)", seq);
     }
     return fcall;
 }
@@ -254,7 +256,7 @@ static mcastd_fcall_t* mcastd_fcall_find(__u32 seq) {
  */
 static int mcastd_fcall_input(struct nlmsghdr* nlh) {
     if(kamx_sanity_check(nlh)) {
-        SAH_TRACE_WARNING("Received short or invalid message");
+        SAH_TRACEZ_WARNING(ME, "Received short or invalid message");
         return 0;
     }
     mcastd_fcall_t* fcall = mcastd_fcall_find(nlh->nlmsg_seq);
