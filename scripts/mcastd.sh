@@ -30,8 +30,8 @@ run_scripts() {
 
 case $1 in
 	start|boot)
-		modprobe mcastd_core
-		modprobe mcastd_pc
+		modprobe mcastd-core
+		modprobe mcastd-proxy
 		run_scripts init.d start 0
 
 		tr181-mcastd -D
@@ -46,18 +46,18 @@ case $1 in
 		sleep 1
 
 		run_scripts init.d stop 0
-		rmmod mcastd_pc
+		rmmod mcastd-proxy
 		# Sometimes tr181-mcastd is not completely stopped and still depends
-		# on mcastd_core. Then modprobe command below to remove mcastd_core fails.
+		# on mcastd-core. Then modprobe command below to remove mcastd_core fails.
 		# Wait 1 second if refcnt for mcastd_core is not 0.
-		core_info=$(grep mcastd_core /proc/modules)
+		core_info=$(grep mcastd-core /proc/modules)
 		if [ -n "$core_info" ]; then
 			ref_cnt=$(echo $core_info | cut -d" " -f3)
 			if [ $ref_cnt -ne 0 ]; then
 				sleep 1
 			fi
 		fi
-		rmmod mcastd_core
+		rmmod mcastd-core
 		;;
 	debuginfo)
 		ubus-cli "MCASTD.?"
