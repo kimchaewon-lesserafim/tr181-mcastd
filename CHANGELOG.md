@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.1.3 - 2024-05-06(07:09:04 +0000)
+
+### Other
+
+- Disable IGMP per bridge port
+
 ## Release v0.1.2 - 2024-04-24(16:31:56 +0000)
 
 ### Other
