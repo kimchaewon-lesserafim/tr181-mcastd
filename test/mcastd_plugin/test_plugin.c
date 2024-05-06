@@ -99,33 +99,81 @@ void test_optional_notifications(UNUSED void** state) {
 void test_snooping_routing_rules(UNUSED void** state) {
     // 1 - Disable IGMP Snooping (ipv4)
     expect_value_count(__wrap_sendto, ((struct nlmsghdr*) buf)->nlmsg_type, MCASTDNL_TYPE_NEWOBJ, 1);
-    expect_string_count(__wrap_mcastd_shprintf, format, "iptables -t mangle -D mcastd_pre -j SNOOP -p igmp -i %s -w", 1);
+    expect_string_count(__wrap_mcastd_shprintf, cmd, "iptables -t mangle -D mcastd_pre -j SNOOP -p igmp -i LANDummyIntf -w", 1);
     amxut_dm_param_set(bool, "MCASTD.Intf.lan.", "SnoopingEnable", false);
     amxut_bus_handle_events();
 
-    // 1 - Enable MLD Snooping (ipv6)
+    // 2 - Enable MLD Snooping (ipv6)
     expect_value_count(__wrap_sendto, ((struct nlmsghdr*) buf)->nlmsg_type, MCASTDNL_TYPE_NEWOBJ, 2);
-    expect_string_count(__wrap_mcastd_shprintf, format, "ip6tables -t mangle -A mcastd_pre -j SNOOP -p icmpv6 -i %s --icmpv6-type 130 -w", 1);
-    expect_string_count(__wrap_mcastd_shprintf, format, "ip6tables -t mangle -A mcastd_pre -j SNOOP -p icmpv6 -i %s --icmpv6-type 131 -w", 1);
-    expect_string_count(__wrap_mcastd_shprintf, format, "ip6tables -t mangle -A mcastd_pre -j SNOOP -p icmpv6 -i %s --icmpv6-type 132 -w", 1);
+    expect_string_count(__wrap_mcastd_shprintf, cmd, "ip6tables -t mangle -A mcastd_pre -j SNOOP -p icmpv6 -i LANDummyIntf --icmpv6-type 130 -w", 1);
+    expect_string_count(__wrap_mcastd_shprintf, cmd, "ip6tables -t mangle -A mcastd_pre -j SNOOP -p icmpv6 -i LANDummyIntf --icmpv6-type 131 -w", 1);
+    expect_string_count(__wrap_mcastd_shprintf, cmd, "ip6tables -t mangle -A mcastd_pre -j SNOOP -p icmpv6 -i LANDummyIntf --icmpv6-type 132 -w", 1);
     amxut_dm_param_set(cstring_t, "MCASTD.Intf.lan.", "Family", "ipv6");
     amxut_dm_param_set(bool, "MCASTD.Intf.lan.", "SnoopingEnable", true);
     amxut_bus_handle_events();
 
-    // 2 - Disable MLD Snooping (ipv6)
+    // 3 - Disable MLD Snooping (ipv6)
     expect_value_count(__wrap_sendto, ((struct nlmsghdr*) buf)->nlmsg_type, MCASTDNL_TYPE_NEWOBJ, 1);
-    expect_string_count(__wrap_mcastd_shprintf, format, "ip6tables -t mangle -D mcastd_pre -j SNOOP -p icmpv6 -i %s --icmpv6-type 130 -w", 1);
-    expect_string_count(__wrap_mcastd_shprintf, format, "ip6tables -t mangle -D mcastd_pre -j SNOOP -p icmpv6 -i %s --icmpv6-type 131 -w", 1);
-    expect_string_count(__wrap_mcastd_shprintf, format, "ip6tables -t mangle -D mcastd_pre -j SNOOP -p icmpv6 -i %s --icmpv6-type 132 -w", 1);
+    expect_string_count(__wrap_mcastd_shprintf, cmd, "ip6tables -t mangle -D mcastd_pre -j SNOOP -p icmpv6 -i LANDummyIntf --icmpv6-type 130 -w", 1);
+    expect_string_count(__wrap_mcastd_shprintf, cmd, "ip6tables -t mangle -D mcastd_pre -j SNOOP -p icmpv6 -i LANDummyIntf --icmpv6-type 131 -w", 1);
+    expect_string_count(__wrap_mcastd_shprintf, cmd, "ip6tables -t mangle -D mcastd_pre -j SNOOP -p icmpv6 -i LANDummyIntf --icmpv6-type 132 -w", 1);
     amxut_dm_param_set(bool, "MCASTD.Intf.lan.", "SnoopingEnable", false);
     amxut_bus_handle_events();
 
     // 4 - Enable IGMP Snooping (ipv4)
     expect_value_count(__wrap_sendto, ((struct nlmsghdr*) buf)->nlmsg_type, MCASTDNL_TYPE_NEWOBJ, 2);
-    expect_string_count(__wrap_mcastd_shprintf, format, "iptables -t mangle -A mcastd_pre -j SNOOP -p igmp -i %s -w", 1);
+    expect_string_count(__wrap_mcastd_shprintf, cmd, "iptables -t mangle -A mcastd_pre -j SNOOP -p igmp -i LANDummyIntf -w", 1);
     amxut_dm_param_set(cstring_t, "MCASTD.Intf.lan.", "Family", "ipv4");
     amxut_dm_param_set(bool, "MCASTD.Intf.lan.", "SnoopingEnable", true);
     amxut_bus_handle_events();
+}
+
+void test_snooping_l2_routing_rules(UNUSED void** state) {
+    // 1 - Disable Snooping to delete iptables rules
+    expect_value_count(__wrap_sendto, ((struct nlmsghdr*) buf)->nlmsg_type, MCASTDNL_TYPE_NEWOBJ, 1);
+    expect_string_count(__wrap_mcastd_shprintf, cmd, "iptables -t mangle -D mcastd_pre -j SNOOP -p igmp -i LANDummyIntf -w", 1);
+    amxut_dm_param_set(bool, "MCASTD.Intf.lan.", "SnoopingEnable", false);
+    amxut_bus_handle_events();
+
+    // 2 - Enable L2 Snooping
+    expect_value_count(__wrap_sendto, ((struct nlmsghdr*) buf)->nlmsg_type, MCASTDNL_TYPE_NEWOBJ, 2);
+    expect_string_count(__wrap_mcastd_shprintf, cmd, "ebtables -t nat -A PREROUTING -j SNOOP", 1);
+    amxut_dm_param_set(bool, "MCASTD.Intf.lan.", "SnoopingEnable", true);
+    amxut_dm_param_set(bool, "MCASTD.Intf.lan.", "L2Snooping", true);
+    amxut_bus_handle_events();
+
+    // 3 - Disable Snooping
+    expect_value_count(__wrap_sendto, ((struct nlmsghdr*) buf)->nlmsg_type, MCASTDNL_TYPE_NEWOBJ, 1);
+    expect_string_count(__wrap_mcastd_shprintf, cmd, "ebtables -t nat -D PREROUTING -j SNOOP", 1);
+    amxut_dm_param_set(bool, "MCASTD.Intf.lan.", "SnoopingEnable", false);
+    amxut_bus_handle_events();
+
+    // 4 - Disable L2 Snooping & Enable Snooping
+    expect_value_count(__wrap_sendto, ((struct nlmsghdr*) buf)->nlmsg_type, MCASTDNL_TYPE_NEWOBJ, 2);
+    expect_string_count(__wrap_mcastd_shprintf, cmd, "iptables -t mangle -A mcastd_pre -j SNOOP -p igmp -i LANDummyIntf -w", 1);
+    amxut_dm_param_set(bool, "MCASTD.Intf.lan.", "SnoopingEnable", true);
+    amxut_dm_param_set(bool, "MCASTD.Intf.lan.", "L2Snooping", false);
+    amxut_bus_handle_events();
+}
+
+
+void test_snooping_exclusion_rules(UNUSED void** state) {
+    // 1 - Remove port2 exclusion rule
+    expect_value_count(__wrap_sendto, ((struct nlmsghdr*) buf)->nlmsg_type, MCASTDNL_TYPE_NEWOBJ, 1);
+    expect_string_count(__wrap_mcastd_shprintf, cmd, "ebtables -t nat -D PREROUTING -i port1_Name -p 0x800 --ip-proto igmp -j DROP", 1);
+    expect_string_count(__wrap_mcastd_shprintf, cmd, "ebtables -t nat -D PREROUTING -i port2_Name -p 0x800 --ip-proto igmp -j DROP", 1);
+    expect_string_count(__wrap_mcastd_shprintf, cmd, "ebtables -t nat -I PREROUTING -i port1_Name -p 0x800 --ip-proto igmp -j DROP", 1);
+    amxut_dm_param_set(csv_string_t, "MCASTD.Intf.lan.", "PortIGMPDisabled", "port1_Name");
+    amxut_bus_handle_events();
+
+    // 2 - Add back port2 exclusion rule
+    expect_value_count(__wrap_sendto, ((struct nlmsghdr*) buf)->nlmsg_type, MCASTDNL_TYPE_NEWOBJ, 1);
+    expect_string_count(__wrap_mcastd_shprintf, cmd, "ebtables -t nat -D PREROUTING -i port1_Name -p 0x800 --ip-proto igmp -j DROP", 1);
+    expect_string_count(__wrap_mcastd_shprintf, cmd, "ebtables -t nat -I PREROUTING -i port1_Name -p 0x800 --ip-proto igmp -j DROP", 1);
+    expect_string_count(__wrap_mcastd_shprintf, cmd, "ebtables -t nat -I PREROUTING -i port2_Name -p 0x800 --ip-proto igmp -j DROP", 1);
+    amxut_dm_param_set(csv_string_t, "MCASTD.Intf.lan.", "PortIGMPDisabled", "port1_Name,port2_Name");
+    amxut_bus_handle_events();
+
 }
 
 void test_function_call(UNUSED void** state) {

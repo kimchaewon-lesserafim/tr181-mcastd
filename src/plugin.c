@@ -282,7 +282,7 @@ void* mcastd_getObjectUserData(amxd_object_t* object, void* key) {
     mcastd_userdata_t* userdata = NULL;
     void* data = NULL;
     mcastd_object_t* obj = (mcastd_object_t*) object->priv;
-    when_null_trace(obj, exit, WARNING, "Cannot get private data from object '%s'", object->name);
+    when_null_trace(obj, exit, INFO, "Cannot get private data from object '%s'", object->name);
     for(userdata = (mcastd_userdata_t*) amxc_llist_get_first(&obj->userdata);
         userdata;
         userdata = (mcastd_userdata_t*)
@@ -292,7 +292,7 @@ void* mcastd_getObjectUserData(amxd_object_t* object, void* key) {
             break;
         }
     }
-    when_null_trace(userdata, exit, WARNING, "Userdata not found in private data.");
+    when_null_trace(userdata, exit, INFO, "Userdata not found in private data.");
 
 exit:
     return data;

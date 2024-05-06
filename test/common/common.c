@@ -97,12 +97,14 @@ int test_setup(void** state) {
     // One call for each object in the datamodel during reconfigure
     expect_value_count(__wrap_sendto, ((struct nlmsghdr*) buf)->nlmsg_type, MCASTDNL_TYPE_NEWOBJ, 7);
 
-    // One call for each update after netmodel query (4 for lan & 4 for wan)
-    expect_value_count(__wrap_sendto, ((struct nlmsghdr*) buf)->nlmsg_type, MCASTDNL_TYPE_NEWOBJ, 8);
+    // One call for each update after netmodel query (5 for lan & 4 for wan)
+    expect_value_count(__wrap_sendto, ((struct nlmsghdr*) buf)->nlmsg_type, MCASTDNL_TYPE_NEWOBJ, 9);
 
     expect_value_count(__wrap_mcastdnl_join, group, MCASTDNL_GROUP_AMX_ALWAYS, 1);
     expect_value_count(__wrap_mcastdnl_leave, group, MCASTDNL_GROUP_AMX_OPTIONAL, 1);
-    expect_string_count(__wrap_mcastd_shprintf, format, "iptables -t mangle -A mcastd_pre -j SNOOP -p igmp -i %s -w", 1);
+    expect_string_count(__wrap_mcastd_shprintf, cmd, "ebtables -t nat -I PREROUTING -i port1_Name -p 0x800 --ip-proto igmp -j DROP", 1);
+    expect_string_count(__wrap_mcastd_shprintf, cmd, "ebtables -t nat -I PREROUTING -i port2_Name -p 0x800 --ip-proto igmp -j DROP", 1);
+    expect_string_count(__wrap_mcastd_shprintf, cmd, "iptables -t mangle -A mcastd_pre -j SNOOP -p igmp -i LANDummyIntf -w", 1);
 
     assert_int_equal(_main(0, amxut_bus_dm(), parser), 0);
     amxut_bus_handle_events();
@@ -111,7 +113,9 @@ int test_setup(void** state) {
 
 int test_teardown(void** state) {
     expect_value_count(__wrap_sendto, ((struct nlmsghdr*) buf)->nlmsg_type, MCASTDNL_TYPE_DELOBJ, 7);
-    expect_string_count(__wrap_mcastd_shprintf, format, "iptables -t mangle -D mcastd_pre -j SNOOP -p igmp -i %s -w", 1);
+    expect_string_count(__wrap_mcastd_shprintf, cmd, "ebtables -t nat -D PREROUTING -i port1_Name -p 0x800 --ip-proto igmp -j DROP", 1);
+    expect_string_count(__wrap_mcastd_shprintf, cmd, "ebtables -t nat -D PREROUTING -i port2_Name -p 0x800 --ip-proto igmp -j DROP", 1);
+    expect_string_count(__wrap_mcastd_shprintf, cmd, "iptables -t mangle -D mcastd_pre -j SNOOP -p igmp -i LANDummyIntf -w", 1);
     assert_int_equal(_main(1, amxut_bus_dm(), NULL), 0);
     amxut_bus_teardown(state);
     return 0;

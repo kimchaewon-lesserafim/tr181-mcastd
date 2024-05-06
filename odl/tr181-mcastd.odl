@@ -25,7 +25,8 @@
         netmodel = "${default_trace_zone_level}",
         netlink = "${default_trace_zone_level}",
         fcall = "${default_trace_zone_level}",
-        snooper = "${default_trace_zone_level}"
+        snooper = "${default_trace_zone_level}",
+        noforward = "${default_trace_zone_level}"
     };
 }
 

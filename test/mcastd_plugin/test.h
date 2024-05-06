@@ -65,5 +65,7 @@
 
 void test_optional_notifications(void** state);
 void test_snooping_routing_rules(void** state);
+void test_snooping_l2_routing_rules(void** state);
+void test_snooping_exclusion_rules(void** state);
 void test_function_call(void** state);
 #endif // __TEST_H__

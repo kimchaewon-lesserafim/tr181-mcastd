@@ -187,6 +187,7 @@ typedef struct {
     char* intf_to_monitor_name;
     amxp_timer_t* timer_restart_status_query;
     netmodel_query_t* status_query;
+    netmodel_query_t* port_igmp_off_query;
 #ifdef QUERY_MCAST_IPTV_INTF
     amxp_timer_t* timer_delay_status_up;
     netmodel_query_t* mcast_iptv_ifindex_query;
@@ -252,6 +253,32 @@ static void mcastd_netmodel_mtuHandler(UNUSED const char* sig_name, const amxc_v
         SAH_TRACEZ_ERROR(ME, "Transaction failed");
     }
     amxd_trans_clean(&trans);
+exit:
+    return;
+}
+
+static void mcastd_netmodel_portIGMPOffHandler(UNUSED const char* sig_name, const amxc_var_t* result, void* userdata) {
+    amxd_object_t* intf = (amxd_object_t*) userdata;
+    amxc_var_t var;
+    amxd_trans_t trans;
+
+    when_true((result == NULL) || (result->type_id != AMXC_VAR_ID_HTABLE), exit);
+
+    amxc_var_init(&var);
+    amxc_var_convert(&var, result, AMXC_VAR_ID_LIST);
+    amxc_var_cast(&var, AMXC_VAR_ID_CSV_STRING);
+
+    SAH_TRACEZ_INFO(ME, "Set PortIGMPDisabled parameters to : %s", GET_CHAR(&var, NULL));
+
+    amxd_trans_init(&trans);
+    amxd_trans_set_attr(&trans, amxd_tattr_change_ro, true);
+    amxd_trans_select_object(&trans, intf);
+    amxd_trans_set_value(csv_string_t, &trans, "PortIGMPDisabled", GET_CHAR(&var, NULL));
+    if(amxd_trans_apply(&trans, get_dm()) != amxd_status_ok) {
+        SAH_TRACEZ_ERROR(ME, "Transaction failed");
+    }
+    amxd_trans_clean(&trans);
+    amxc_var_clean(&var);
 exit:
     return;
 }
@@ -452,7 +479,7 @@ exit:
 static void mcastd_netmodel_writeIntf(amxd_object_t* object) {
     mcastd_netmodel_t* nemo = mcastd_getObjectUserData(object, mcastd_netmodel_key);
     if(!nemo) {
-        SAH_TRACEZ_WARNING(ME, "Failed to get mcastd_netmodel_t object");
+        SAH_TRACEZ_INFO(ME, "Creation of mcastd_netmodel_t object");
         nemo = calloc(1, sizeof(mcastd_netmodel_t));
         if(!nemo) {
             SAH_TRACEZ_ERROR(ME, "calloc failed");
@@ -512,6 +539,7 @@ static void mcastd_netmodel_writeIntf(amxd_object_t* object) {
     close_query(nemo->mtu_query);
     close_query(nemo->intf_to_monitor_query);
     close_query(nemo->status_query);
+    close_query(nemo->port_igmp_off_query);
 
     free(nemo->name);
     free(nemo->family);
@@ -588,11 +616,15 @@ static void mcastd_netmodel_writeIntf(amxd_object_t* object) {
             nemo->status_query = netmodel_openQuery_isUp(name, "tr181-mcastd", flag, NULL,
                                                          mcastd_netmodel_statusHandler, object);
         }
+    } else {
+        /* The query checking if bride ports have IGMP disabled must only run on the LAN interfaces. */
+        nemo->port_igmp_off_query = netmodel_openQuery_getParameters(name, "tr181-mcastd", "Name", "no-igmp && inbridge", netmodel_traverse_down,
+                                                                     mcastd_netmodel_portIGMPOffHandler, object);
     }
 
 #ifdef QUERY_MCAST_IPTV_INTF
     /* The queries looking for the interface with the mcast-iptv flag must only run on the
-     * WAN IPTV interfaces.
+     * WAN IPTV interfaces."
      * Only run the query if the HGW is in routed mode, i.e. if clientEnable is true.
      * If the HGW is in bridged mode, i.e. if clientEnable is false, do not run the
      * query and set NetDevIndexMcastIptv fixed to -2 to indicate the field is don't
@@ -622,6 +654,7 @@ static void mcastd_netmodel_delIntf(amxd_object_t* object) {
     close_query(nemo->addr_query);
     close_query(nemo->mtu_query);
     close_query(nemo->intf_to_monitor_query);
+    close_query(nemo->port_igmp_off_query);
     free(nemo->intf_to_monitor_name);
     amxp_timer_delete(&nemo->timer_restart_status_query);
     close_query(nemo->status_query);

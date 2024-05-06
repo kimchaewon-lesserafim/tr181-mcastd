@@ -16,6 +16,7 @@ MOCK_WRAP=	socket \
 			netmodel_openQuery_getFirstParameter \
 			netmodel_openQuery_luckyAddrAddress \
 			netmodel_openQuery_luckyIntf \
+			netmodel_openQuery_getParameters \
 			mcastd_shprintf
 
 

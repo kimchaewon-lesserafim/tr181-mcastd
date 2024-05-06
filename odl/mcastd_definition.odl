@@ -227,6 +227,19 @@
     		 * kmcd should take NetDevIndexMcastIptv into account or not.)
     		 */
     		%read-only int32 NetDevIndexMcastIptv;
+
+			/**
+			 * Bridge ports with IGMP disabled
+			 *  
+             * List containing all the bridge ports name which have the parameter "IGMP" 
+			 * set to false.
+			 * The csv string is populated through a netmodel query looking for all the 
+			 * interface in the bridge with the flag "no-igmp".
+			*/
+			%read-only csv_string PortIGMPDisabled {
+                default "";
+            }
+
     	}
     	void getMGroups();
 

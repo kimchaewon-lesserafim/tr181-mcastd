@@ -66,6 +66,7 @@
 #include <amxd/amxd_object.h>
 #include <amxo/amxo.h>
 #include <debug/sahtrace.h>
+#include <debug/sahtrace_macros.h>
 
 #include <mcastd/user.h>
 
@@ -75,6 +76,7 @@ typedef struct mcastdsn_intf {
     char* netdev_name;
     bool igmp_snooping;
     bool mld_snooping;
+    amxc_var_t list_port_igmp_off;
 } mcastdsn_intf_t;
 
 static int mcastdsn_intf_dummy = 0;
@@ -82,24 +84,55 @@ static void* mcastdsn_intf_key = &mcastdsn_intf_dummy;
 
 static int mcastdsn_rule_refcnt = 0;
 
+static void mcastdsn_clearIGMPExclusionRules(amxc_var_t* ports) {
+    amxc_var_for_each(port, ports) {
+        SAH_TRACEZ_INFO(ME, "Clear ebtables rules for IGMP exclusion port : %s", GET_CHAR(port, NULL));
+        mcastd_shprintf("ebtables -t nat -D PREROUTING -i %s -p 0x800 --ip-proto igmp -j DROP", GET_CHAR(port, NULL));
+    }
+}
+
+static void mcastdsn_setIGMPExclusionRules(amxc_var_t* ports) {
+    amxc_var_for_each(port, ports) {
+        SAH_TRACEZ_INFO(ME, "Add ebtables rules for IGMP exclusion port : %s", GET_CHAR(port, NULL));
+        mcastd_shprintf("ebtables -t nat -I PREROUTING -i %s -p 0x800 --ip-proto igmp -j DROP", GET_CHAR(port, NULL));
+    }
+}
+
+
 static void mcastdsn_objectWriteHandler(amxd_object_t* object) {
+    amxc_var_t list_port_igmp_off;
     mcastdsn_intf_t* intf = mcastd_getObjectUserData(object, mcastdsn_intf_key);
-    if(!intf) {
-        SAH_TRACEZ_WARNING(ME, "Failed to get mcastd_netmodel_t object");
+    int result = 0;
+
+    amxc_var_init(&list_port_igmp_off);
+
+    if(intf == NULL) {
+        SAH_TRACEZ_INFO(ME, "Creation of mcastd_netmodel_t object");
         intf = calloc(1, sizeof(mcastdsn_intf_t));
-        if(!intf) {
-            SAH_TRACEZ_ERROR(ME, "calloc failed");
-            return;
-        }
+        when_null_trace(intf, exit, ERROR, "Cannot allocate memory for mcastdsn_intf_t object")
+        amxc_var_init(&intf->list_port_igmp_off);
+        amxc_var_set_type(&intf->list_port_igmp_off, AMXC_VAR_ID_LIST);
         mcastd_addObjectUserData(object, mcastdsn_intf_key, intf);
     }
+
     const char* family = GET_CHAR(amxd_object_get_param_value(object, "Family"), NULL);
     bool snooping = amxd_object_get_value(bool, object, "SnoopingEnable", NULL);
     bool igmp_snooping = snooping && !strcmp(family? :"", "ipv4");
     bool mld_snooping = snooping && !strcmp(family? :"", "ipv6");
     bool l2snooping = amxd_object_get_value(bool, object, "L2Snooping", NULL);
-
     char* netdev_name = amxd_object_get_value(cstring_t, object, "NetDevName", NULL);
+    char* portIGMP_disabled = amxd_object_get_value(cstring_t, object, "PortIGMPDisabled", NULL);
+
+    amxc_var_set(csv_string_t, &list_port_igmp_off, portIGMP_disabled);
+    amxc_var_cast(&list_port_igmp_off, AMXC_VAR_ID_LIST);
+
+    amxc_var_compare(&list_port_igmp_off, &intf->list_port_igmp_off, &result);
+    if(result != 0) {
+        mcastdsn_clearIGMPExclusionRules(&intf->list_port_igmp_off);
+        mcastdsn_setIGMPExclusionRules(&list_port_igmp_off);
+        amxc_var_copy(&intf->list_port_igmp_off, &list_port_igmp_off);
+    }
+
     if(!l2snooping) {
         if((igmp_snooping != intf->igmp_snooping) ||
            strcmp(netdev_name? :"", intf->netdev_name? :"")) {
@@ -170,6 +203,10 @@ static void mcastdsn_objectWriteHandler(amxd_object_t* object) {
     } else {
         free(netdev_name);
     }
+
+    free(portIGMP_disabled);
+exit:
+    amxc_var_clean(&list_port_igmp_off);
 }
 
 static void mcastdsn_objectDelHandler(amxd_object_t* object) {
@@ -178,6 +215,8 @@ static void mcastdsn_objectDelHandler(amxd_object_t* object) {
         SAH_TRACEZ_ERROR(ME, "Failed to get mcastd_netmodel_t object");
         return;
     }
+
+    mcastdsn_clearIGMPExclusionRules(&intf->list_port_igmp_off);
 
     bool l2snooping = amxd_object_get_value(bool, object, "L2Snooping", NULL);
     if(!l2snooping) {
@@ -208,6 +247,7 @@ static void mcastdsn_objectDelHandler(amxd_object_t* object) {
 
     mcastd_delObjectUserData(object, mcastdsn_intf_key);
     free(intf->netdev_name);
+    amxc_var_clean(&intf->list_port_igmp_off);
     free(intf);
 }
 

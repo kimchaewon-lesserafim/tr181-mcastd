@@ -91,6 +91,14 @@ netmodel_query_t* __wrap_netmodel_openQuery_luckyIntf(const char* intf,
                                                       const char* traverse,
                                                       amxp_slot_fn_t handler,
                                                       void* userdata);
+
+netmodel_query_t* __wrap_netmodel_openQuery_getParameters(const char* intf,
+                                                          const char* subscriber,
+                                                          const char* param_name,
+                                                          const char* flag,
+                                                          const char* traverse,
+                                                          amxp_slot_fn_t handler,
+                                                          void* userdata);
 bool __wrap_netmodel_initialize(void);
 void __wrap_netmodel_closeQuery(netmodel_query_t* query);
 

@@ -72,5 +72,10 @@
 #include "mock_shell.h"
 
 void __wrap_mcastd_shprintf(const char* format, ...) {
-    check_expected(format);
+    va_list args;
+    va_start(args, format);
+    char cmd[512];
+    vsnprintf(cmd, 512, format, args);
+    va_end(args);
+    check_expected(cmd);
 }

@@ -153,6 +153,35 @@ netmodel_query_t* __wrap_netmodel_openQuery_luckyIntf(const char* intf,
     return q;
 }
 
+
+netmodel_query_t* __wrap_netmodel_openQuery_getParameters(const char* intf,
+                                                          const char* subscriber,
+                                                          const char* param_name,
+                                                          const char* flag,
+                                                          const char* traverse,
+                                                          amxp_slot_fn_t handler,
+                                                          void* userdata) {
+    amxc_var_t data;
+    netmodel_query_t* q = NULL;
+
+    amxc_var_init(&data);
+
+    assert_non_null(handler);
+    assert_string_equal(flag, "no-igmp && inbridge");
+    assert_string_equal(param_name, "Name");
+    assert_string_equal(subscriber, "tr181-mcastd");
+
+    amxc_var_set_type(&data, AMXC_VAR_ID_HTABLE);
+    amxc_var_add_key(cstring_t, &data, "port1", "port1_Name");
+    amxc_var_add_key(cstring_t, &data, "port2", "port2_Name");
+
+    q = malloc(sizeof(netmodel_query_t*));
+    handler(NULL, &data, userdata);
+
+    amxc_var_clean(&data);
+    return q;
+}
+
 bool __wrap_netmodel_initialize(void) {
     return true;
 }

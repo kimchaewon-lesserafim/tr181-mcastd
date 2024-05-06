@@ -520,6 +520,7 @@ int variant2kvar(struct kvarbuf* buf, struct kvar* var,
     case AMXC_VAR_ID_UINT64:
         ret = kvar_uint_set(buf, var, amxc_var_constcast(uint32_t, variant));
         break;
+    case AMXC_VAR_ID_CSV_STRING:
     case AMXC_VAR_ID_CSTRING: {
         const char* s = amxc_var_constcast(cstring_t, variant);
         __u8 addrbuf[16];

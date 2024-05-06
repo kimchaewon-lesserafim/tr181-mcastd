@@ -71,6 +71,8 @@ int main(void) {
     const struct CMUnitTest tests[] = {
         cmocka_unit_test(test_optional_notifications),
         cmocka_unit_test(test_snooping_routing_rules),
+        cmocka_unit_test(test_snooping_l2_routing_rules),
+        cmocka_unit_test(test_snooping_exclusion_rules),
         cmocka_unit_test(test_function_call)
     };
     return cmocka_run_group_tests(tests, test_setup, test_teardown);
