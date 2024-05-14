@@ -108,6 +108,7 @@ void test_snooping_routing_rules(UNUSED void** state) {
     expect_string_count(__wrap_mcastd_shprintf, cmd, "ip6tables -t mangle -A mcastd_pre -j SNOOP -p icmpv6 -i LANDummyIntf --icmpv6-type 130 -w", 1);
     expect_string_count(__wrap_mcastd_shprintf, cmd, "ip6tables -t mangle -A mcastd_pre -j SNOOP -p icmpv6 -i LANDummyIntf --icmpv6-type 131 -w", 1);
     expect_string_count(__wrap_mcastd_shprintf, cmd, "ip6tables -t mangle -A mcastd_pre -j SNOOP -p icmpv6 -i LANDummyIntf --icmpv6-type 132 -w", 1);
+    expect_string_count(__wrap_mcastd_shprintf, cmd, "ip6tables -t mangle -A mcastd_pre -j SNOOP -p icmpv6 -i LANDummyIntf --icmpv6-type 143 -w", 1);
     amxut_dm_param_set(cstring_t, "MCASTD.Intf.lan.", "Family", "ipv6");
     amxut_dm_param_set(bool, "MCASTD.Intf.lan.", "SnoopingEnable", true);
     amxut_bus_handle_events();
@@ -117,6 +118,7 @@ void test_snooping_routing_rules(UNUSED void** state) {
     expect_string_count(__wrap_mcastd_shprintf, cmd, "ip6tables -t mangle -D mcastd_pre -j SNOOP -p icmpv6 -i LANDummyIntf --icmpv6-type 130 -w", 1);
     expect_string_count(__wrap_mcastd_shprintf, cmd, "ip6tables -t mangle -D mcastd_pre -j SNOOP -p icmpv6 -i LANDummyIntf --icmpv6-type 131 -w", 1);
     expect_string_count(__wrap_mcastd_shprintf, cmd, "ip6tables -t mangle -D mcastd_pre -j SNOOP -p icmpv6 -i LANDummyIntf --icmpv6-type 132 -w", 1);
+    expect_string_count(__wrap_mcastd_shprintf, cmd, "ip6tables -t mangle -D mcastd_pre -j SNOOP -p icmpv6 -i LANDummyIntf --icmpv6-type 143 -w", 1);
     amxut_dm_param_set(bool, "MCASTD.Intf.lan.", "SnoopingEnable", false);
     amxut_bus_handle_events();
 

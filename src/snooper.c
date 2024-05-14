@@ -156,6 +156,8 @@ static void mcastdsn_objectWriteHandler(amxd_object_t* object) {
                                 " -p icmpv6 -i %s --icmpv6-type 131 -w", intf->netdev_name);
                 mcastd_shprintf("ip6tables -t mangle -D mcastd_pre -j SNOOP"
                                 " -p icmpv6 -i %s --icmpv6-type 132 -w", intf->netdev_name);
+                mcastd_shprintf("ip6tables -t mangle -D mcastd_pre -j SNOOP"
+                                " -p icmpv6 -i %s --icmpv6-type 143 -w", intf->netdev_name);
                 intf->mld_snooping = false;
             }
             if(mld_snooping && netdev_name && *netdev_name) {
@@ -165,6 +167,8 @@ static void mcastdsn_objectWriteHandler(amxd_object_t* object) {
                                 " -p icmpv6 -i %s --icmpv6-type 131 -w", netdev_name);
                 mcastd_shprintf("ip6tables -t mangle -A mcastd_pre -j SNOOP"
                                 " -p icmpv6 -i %s --icmpv6-type 132 -w", netdev_name);
+                mcastd_shprintf("ip6tables -t mangle -A mcastd_pre -j SNOOP"
+                                " -p icmpv6 -i %s --icmpv6-type 143 -w", netdev_name);
                 intf->mld_snooping = true;
             }
         }
@@ -231,6 +235,8 @@ static void mcastdsn_objectDelHandler(amxd_object_t* object) {
                             "-p icmpv6 -i %s --icmpv6-type 131 -w", intf->netdev_name);
             mcastd_shprintf("ip6tables -t mangle -D mcastd_pre -j SNOOP "
                             "-p icmpv6 -i %s --icmpv6-type 132 -w", intf->netdev_name);
+            mcastd_shprintf("ip6tables -t mangle -D mcastd_pre -j SNOOP "
+                            "-p icmpv6 -i %s --icmpv6-type 143 -w", intf->netdev_name);
         }
     } else {
         // l2snooping == true
