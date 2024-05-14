@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.1.4 - 2024-05-14(07:58:40 +0000)
+
+### Other
+
+- Add support for multicast with MLDv2 (IPv6)
+
 ## Release v0.1.3 - 2024-05-06(07:09:04 +0000)
 
 ### Other
