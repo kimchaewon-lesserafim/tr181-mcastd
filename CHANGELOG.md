@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.1.5 - 2024-05-23(19:51:03 +0000)
+
+### Fixes
+
+- Deprecated use of _init constructor
+
 ## Release v0.1.4 - 2024-05-14(07:58:40 +0000)
 
 ### Other
