@@ -79,6 +79,7 @@ static struct xtables_target snoop = {
     .extra_opts = NULL
 };
 
-void _init(void) {
+__attribute__((constructor))
+static void init(void) {
     xtables_register_target(&snoop);
 }
