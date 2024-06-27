@@ -126,6 +126,10 @@ static amxo_parser_t* get_parser(void) {
     return parserref;
 }
 
+static void mcastd_shprintf_array_it_free(amxc_array_it_t* it) {
+    free(it->data);
+}
+
 /**
  * Run a command.
  *
@@ -137,49 +141,48 @@ static amxo_parser_t* get_parser(void) {
  *            whose expected exit status is 0 upon success.
  */
 void mcastd_shprintf(const char* format, ...) {
+    int rv = -1;
+    amxp_subproc_t* subproc = NULL;
+    amxc_string_t cmd;
+    char* cmd_buf = NULL;
     va_list args;
+    amxc_llist_t cmd_list;
+    amxc_array_t cmd_array;
+
+    amxc_string_init(&cmd, 0);
+    amxc_llist_init(&cmd_list);
+    amxc_array_init(&cmd_array, 10);
+
     va_start(args, format);
-    static char cmdbuf[512];
-    vsnprintf(cmdbuf, 512, format, args);
+    amxc_string_vsetf(&cmd, format, args);
     va_end(args);
 
-    pid_t pid = fork();
-    if(pid > 0) {
+    rv = amxc_string_split_to_llist(&cmd, &cmd_list, ' ');
+    when_failed_trace(rv, exit, ERROR, "Failed to split command into list.");
 
-        /* parent */
-        int wstatus = 0;
-        if(waitpid(pid, &wstatus, 0) == -1) {
-            SAH_TRACEZ_ERROR(ME, "waitpid() failed: %m");
-        } else if(WIFEXITED(wstatus)) {
-            const int rc = WEXITSTATUS(wstatus);
-            if(rc != 0) {
-                SAH_TRACEZ_ERROR(ME, "'%s' failed with rc=%d", cmdbuf, rc);
-            }
-        } else if(WIFSIGNALED(wstatus)) {
-            SAH_TRACEZ_ERROR(ME, "'%s' failed: killed by signal %d", cmdbuf,
-                             WTERMSIG(wstatus));
-        }
-
-    } else if(pid == 0) {
-
-        /* child */
-        sigset_t sigset;
-        sigemptyset(&sigset);
-        sigprocmask(SIG_SETMASK, &sigset, NULL);
-
-        SAH_TRACEZ_INFO(ME, "execl(%s)", cmdbuf);
-        execl("/bin/sh", "/bin/sh", "-c", cmdbuf, NULL);
-        /**
-         * execl() only returns if the execl() itself fails. If execl()
-         * successfully launches the command, but the command itself fails,
-         * execl() does not return.
-         */
-        SAH_TRACEZ_ERROR(ME, "execl(%s) failed: %m", cmdbuf);
-        exit(-1);
-    } else {
-        SAH_TRACEZ_ERROR(ME, "fork failed: %m");
-        SAH_TRACEZ_ERROR(ME, "=> unable to run: '%s'", cmdbuf);
+    amxc_llist_iterate(it, &cmd_list) {
+        amxc_string_t* word = amxc_container_of(it, amxc_string_t, it);
+        amxc_array_append_data(&cmd_array, amxc_string_take_buffer(word));
     }
+
+    rv = amxp_subproc_new(&subproc);
+    when_failed_trace(rv, exit, ERROR, "Failed to create the subprocess.");
+
+    rv = amxp_subproc_astart(subproc, &cmd_array);
+    when_failed_trace(rv, exit, ERROR, "Failed to start the subprocess.");
+
+    rv = amxp_subproc_wait(subproc, 1000);
+    when_failed_trace(rv, exit, ERROR, "Failed to wait for the subprocess.");
+
+    rv = amxp_subproc_get_exitstatus(subproc);
+    when_failed_trace(rv, exit, ERROR, "Command returned exit code [%d]", rv);
+
+exit:
+    amxp_subproc_delete(&subproc);
+    amxc_array_clean(&cmd_array, mcastd_shprintf_array_it_free);
+    amxc_llist_clean(&cmd_list, amxc_string_list_it_free);
+    amxc_string_clean(&cmd);
+    free(cmd_buf);
 }
 
 static bool mcastd_pathMatch(const char* pattern, const char* path) {
