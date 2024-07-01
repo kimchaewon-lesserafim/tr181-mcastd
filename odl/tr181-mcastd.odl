@@ -33,8 +33,10 @@
 import "libmcastd.so" as "${name}";
 
 requires "NetModel.Intf.";
+requires "Users.User.";
 
 include "mcastd_definition.odl";
+#include "${name}_caps.odl";
 
 %define {
     entry-point tr181-mcastd.main;

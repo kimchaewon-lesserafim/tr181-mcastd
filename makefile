@@ -22,10 +22,12 @@ endef
 all:
 	$(MAKE) -C src all
 	$(MAKE) -C src/libxt_snoop all
+	$(MAKE) -C odl all
 
 clean:
 	$(MAKE) -C src clean
 	$(MAKE) -C src/libxt_snoop clean
+	$(MAKE) -C odl clean
 
 install: all
 	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/libmcastd.so $(DEST)/usr/lib/amx/$(COMPONENT)/libmcastd.so
@@ -39,6 +41,7 @@ install: all
 	$(INSTALL) -D -p -m 0644 include/mcastd/user.h $(DEST)$(INCLUDEDIR)/mcastd/user.h
 	$(INSTALL) -D -p -m 0644 odl/tr181-mcastd.odl $(DEST)/etc/amx/$(COMPONENT)/tr181-mcastd.odl
 	$(INSTALL) -D -p -m 0644 odl/mcastd_definition.odl $(DEST)/etc/amx/$(COMPONENT)/mcastd_definition.odl
+	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_caps.odl $(DEST)/etc/amx/$(COMPONENT)/$(COMPONENT)_caps.odl
 	$(INSTALL) -d -m 0755 $(DEST)//etc/amx/$(COMPONENT)/defaults.d
 	$(foreach odl,$(wildcard odl/defaults.d/*.odl), $(INSTALL) -D -p -m 0644 $(odl) $(DEST)/etc/amx/$(COMPONENT)/defaults.d/;)
 	$(INSTALL) -D -p -m 0644 config/mcastd.firewall $(DEST)/etc/amx/tr181-firewall/rules4/mcastd.firewall
@@ -60,6 +63,7 @@ package: all
 	$(INSTALL) -D -p -m 0644 include/mcastd/user.h $(PKGDIR)$(INCLUDEDIR)/mcastd/user.h
 	$(INSTALL) -D -p -m 0644 odl/tr181-mcastd.odl $(PKGDIR)/etc/amx/$(COMPONENT)/tr181-mcastd.odl
 	$(INSTALL) -D -p -m 0644 odl/mcastd_definition.odl $(PKGDIR)/etc/amx/$(COMPONENT)/mcastd_definition.odl
+	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_caps.odl $(PKGDIR)/etc/amx/$(COMPONENT)/$(COMPONENT)_caps.odl
 	$(INSTALL) -d -m 0755 $(PKGDIR)//etc/amx/$(COMPONENT)/defaults.d
 	$(INSTALL) -D -p -m 0644 odl/defaults.d/*.odl $(PKGDIR)/etc/amx/$(COMPONENT)/defaults.d/
 	$(INSTALL) -D -p -m 0644 config/mcastd.firewall $(PKGDIR)/etc/amx/tr181-firewall/rules4/mcastd.firewall
