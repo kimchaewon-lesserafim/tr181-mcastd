@@ -107,7 +107,7 @@ static void mcastdsn_objectWriteHandler(amxd_object_t* object) {
     amxc_var_init(&list_port_igmp_off);
 
     if(intf == NULL) {
-        SAH_TRACEZ_INFO(ME, "Creation of mcastd_netmodel_t object");
+        SAH_TRACEZ_INFO(ME, "%s: creation of mcastdsn_intf_t object", object->name);
         intf = calloc(1, sizeof(mcastdsn_intf_t));
         when_null_trace(intf, exit, ERROR, "Cannot allocate memory for mcastdsn_intf_t object")
         amxc_var_init(&intf->list_port_igmp_off);
