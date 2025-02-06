@@ -153,7 +153,7 @@
              * assume the PON WAN interface comes up. Then Status becomes true. But
              * if the OMCI config does not configure MC, MulticastDown is also true.
              * Then MCASTD considers the PON WAN interface down, and it will not
-             * confgure any MC acceleration rules.
+             * configure any MC acceleration rules.
              *
              * Although introduced for PON, this field is generic: it can be used
              * for other WAN modes too. For now, it's only used for PON; for all
@@ -173,14 +173,21 @@
             %persistent uint32 QuerierVersion;
 
             /**
-             * If false, use L3 (iptables) based snooping, else use L2 (ebtables) based
-             * snooping. The setting is read-only because the plugin does not handle the
+             * Use L2 (ebtables) based snooping.
+             *
+             * If false, use L3 (iptables) based snooping, else use L2 (ebtables)
+             * based snooping.
+             *
+             * The setting is read-only because the plugin does not handle the
              * setting being changed at run-time.
-             * This feature is used on a GPON box. If the GPON box is running in bridge
-             * mode, L2Snooping must be true for all interfaces for which SnoopingEnable
-             * is true; if the GPON box is running in routed mode, L2Snooping must be
-             * false for all interfaces. The MCASTD plugin loads a different
-             * kmcd-defaults.odl depending on the mode (bridge versus routed) at startup.
+             *
+             * This feature is used on a HGW with a PON WAN interface. If the HGW
+             * is running in bridged mode, L2Snooping must be true for all
+             * interfaces for which SnoopingEnable is true; if the HGW is running
+             * in routed mode, L2Snooping must be false for all interfaces. The
+             * idea is that the MCASTD plugin loads a different
+             * mcastd_defaults.odl depending on the mode (bridged versus routed)
+             * at startup.
              *
              * Only applicable if SnoopingEnable is 1.
              *
