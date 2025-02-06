@@ -66,9 +66,10 @@ case $1 in
 		run_scripts init.d stop 0
 		rmmod mcastd-proxy
 		# Sometimes tr181-mcastd is not completely stopped and still depends
-		# on mcastd-core. Then modprobe command below to remove mcastd_core fails.
-		# Wait 1 second if refcnt for mcastd_core is not 0.
-		core_info=$(grep mcastd-core /proc/modules)
+		# on mcastd-core. Then modprobe command below to remove mcastd-core
+		# fails. Wait 1 second if refcnt for mcastd_core is not 0.
+		# NOTE: Linux replaces dashes by underscores in /proc/modules.
+		core_info=$(grep mcastd_core /proc/modules)
 		if [ -n "$core_info" ]; then
 			ref_cnt=$(echo $core_info | cut -d" " -f3)
 			if [ $ref_cnt -ne 0 ]; then
