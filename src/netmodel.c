@@ -479,7 +479,7 @@ exit:
 static void mcastd_netmodel_writeIntf(amxd_object_t* object) {
     mcastd_netmodel_t* nemo = mcastd_getObjectUserData(object, mcastd_netmodel_key);
     if(!nemo) {
-        SAH_TRACEZ_INFO(ME, "Creation of mcastd_netmodel_t object");
+        SAH_TRACEZ_INFO(ME, "%s: creation of mcastd_netmodel_t object", object->name);
         nemo = calloc(1, sizeof(mcastd_netmodel_t));
         if(!nemo) {
             SAH_TRACEZ_ERROR(ME, "calloc failed");
