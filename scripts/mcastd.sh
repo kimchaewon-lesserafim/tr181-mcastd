@@ -34,6 +34,18 @@ run_scripts() {
 	fi
 }
 
+dump_proc_files() {
+	for file in \
+		/proc/net/ip_mr_vif \
+		/proc/net/ip_mr_cache \
+		/proc/net/ip6_mr_vif \
+		/proc/net/ip6_mr_cache; do
+		if [ -e ${file} ]; then
+			show_cmd cat ${file}
+		fi
+	done
+}
+
 case $1 in
 	start|boot)
 		modprobe mcastd-core
@@ -72,10 +84,10 @@ case $1 in
 		if [ "$GET_DEBUG" != "1" ]; then
 			show_cmd grep mcastd /version.txt
 			echo "=============================================="
-			# If mcastd processes an IGMP/MLD report, it queries the FDB (Forwarding
-			# Database) of the bridge on which it is snooping to get the port of
-			# the bridge on which the report arrived. Dump the content of that
-			# database.
+			# If mcastd processes an IGMP/MLD report, it queries the FDB
+			# (Forwarding Database) of the bridge on which it is snooping to get
+			# the port of the bridge on which the report arrived. Dump the
+			# content of that database.
 			show_cmd ip -B n
 		fi
 		snooping_enabled_lines=$(ba-cli "ubus-protected; pcb-protected; MCASTD.Intf.*.SnoopingEnable?"|grep SnoopingEnable=1)
@@ -85,6 +97,9 @@ case $1 in
 			echo "[$(date)]: ba-cli ${intf}.getGroups()"
 			ba-cli "${intf}.getGroups()"
 		done
+		# Show MC addresses for all IFs
+		show_cmd ip maddr show
+		dump_proc_files
 		run_scripts debuginfo debuginfo 1
 		;;
 
