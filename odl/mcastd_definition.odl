@@ -1,346 +1,346 @@
 %define {
-	/**
-	* Root object of MCASTD plugin.
-	*/
+    /**
+    * Root object of MCASTD plugin.
+    */
     %protected %persistent object MCASTD {
-    	event "mcastd";
+        event "mcastd";
 
-		/**
-		* Bind to netlink multicast group MCASTDNL_GROUP_PCB_OPTIONAL. This enables/disables 
-		* extra custom notifications for debugging purposes (on the condition you subscribe 
-		* for these notifications as well on the level of PCB, of course).
-		*/
-    	%persistent bool OptionalNotificationsEnable;
+        /**
+        * Bind to netlink multicast group MCASTDNL_GROUP_PCB_OPTIONAL. This enables/disables
+        * extra custom notifications for debugging purposes (on the condition you subscribe
+        * for these notifications as well on the level of PCB, of course).
+        */
+        %persistent bool OptionalNotificationsEnable;
 
-		/**
-		* (Re-)pushes the entire data model to the kernel part. Notice that such a push 
-		* is done automatically once at startup. This is useful when developing an external 
-		* MCASTD module: after you've inserted the module being developed, you can push 
-		* its configuration using this function. 
-		* You don't have to restart MCASTD entirely.
-		*/
-    	void reconfigure();
+        /**
+        * (Re-)pushes the entire data model to the kernel part. Notice that such a push
+        * is done automatically once at startup. This is useful when developing an external
+        * MCASTD module: after you've inserted the module being developed, you can push
+        * its configuration using this function.
+        * You don't have to restart MCASTD entirely.
+        */
+        void reconfigure();
 
-    	void snoop(int32 ifindex, string group, string type,
-    	           string host, string source, bool compat);
+        void snoop(int32 ifindex, string group, string type,
+                   string host, string source, bool compat);
 
-		/**
-		* MCASTD interface configuration.
-		*/
-    	%persistent object Intf[] {
-    		%persistent %unique %key string Alias;
-			/**
-			* NeMo Intf to which this object instance applies. If this parameter has a non-empty 
-			* value, some other parameters of this object instance (such as Address or MTU) are 
-			* managed automatically through a NeMo query based on this value.
-			*/
+        /**
+        * MCASTD interface configuration.
+        */
+        %persistent object Intf[] {
+            %persistent %unique %key string Alias;
+            /**
+            * NeMo Intf to which this object instance applies. If this parameter has a non-empty
+            * value, some other parameters of this object instance (such as Address or MTU) are
+            * managed automatically through a NeMo query based on this value.
+            */
 
-    		%persistent string NetmodelIntf;
-			/**
-			* Specify whether this object represents an IPv4-interface (IGMP) or IPv6-interface (MLD). 
-			* If both IPv4 and IPv6 support is needed on the same linux network interface or the same 
-			* abstract NeMo interface (does not necessarily imply the same linux network interface), 
-			* two MCASTD.Intf instances have to be created: one for IPv4 and one for IPv6.
-			*/
-    		%persistent string Family {
-    			on action validate call check_enum [ "ipv4", "ipv6" ];
-    			default "ipv4";
-    		}
+            %persistent string NetmodelIntf;
+            /**
+            * Specify whether this object represents an IPv4-interface (IGMP) or IPv6-interface (MLD).
+            * If both IPv4 and IPv6 support is needed on the same linux network interface or the same
+            * abstract NeMo interface (does not necessarily imply the same linux network interface),
+            * two MCASTD.Intf instances have to be created: one for IPv4 and one for IPv6.
+            */
+            %persistent string Family {
+                on action validate call check_enum [ "ipv4", "ipv6" ];
+                default "ipv4";
+            }
 
-			/**
-			* The linux interface name of this interface. If NeMoIntf is not empty, this parameter 
-			* equals the result of NeMo.Intf.<NeMoIntf>.getFirstParameter(name="NetDevName", flag="<Family>")
-			*/
-    		string NetDevName;
+            /**
+            * The linux interface name of this interface. If NeMoIntf is not empty, this parameter
+            * equals the result of NeMo.Intf.<NeMoIntf>.getFirstParameter(name="NetDevName", flag="<Family>")
+            */
+            string NetDevName;
 
-			/**
-			* The linux interface number of this interface. If NeMoIntf is not empty, this parameter 
-			* equals the result of NeMo.Intf.<NeMoIntf>.getFirstParameter(name="NetDevIndex", flag="<Family>").
-			*/
-    		int32 NetDevIndex;
+            /**
+            * The linux interface number of this interface. If NeMoIntf is not empty, this parameter
+            * equals the result of NeMo.Intf.<NeMoIntf>.getFirstParameter(name="NetDevIndex", flag="<Family>").
+            */
+            int32 NetDevIndex;
 
-			/**
-			* The IP-address on this interface to be used by the proxy. If NeMoIntf is not empty, this 
-			* parameter equals the result of NeMo.Intf.<NeMoIntf>.luckyAddrAddress(flag="<Family>").
-			*/
-    		string Address;
+            /**
+            * The IP-address on this interface to be used by the proxy. If NeMoIntf is not empty, this
+            * parameter equals the result of NeMo.Intf.<NeMoIntf>.luckyAddrAddress(flag="<Family>").
+            */
+            string Address;
 
-			/**
-			* The MTU of this interface. If NeMoIntf is not empty, this parameter equals the result of 
-			* NeMo.Intf.<NeMoIntf>.getFirstParameter(name="MTU", flag="<Family>").
-			*/
-    		int32 MTU;
+            /**
+            * The MTU of this interface. If NeMoIntf is not empty, this parameter equals the result of
+            * NeMo.Intf.<NeMoIntf>.getFirstParameter(name="MTU", flag="<Family>").
+            */
+            int32 MTU;
 
-    		/**
-    		 * Status of the IPTV WAN interface: true if up, false if down.
-			 *
-    		 * If ClientEnable=1, this is the status of netmodel interface with ifindex
-    		 * NetDevIndexMcastIptv.
-    		 * If ClientEnable=0, this is the status of the interface with netmodelIntf
-    		 * as netmodel name.
-    		 *
-    		 * See doc of NetDevIndexMcastIptv on why the behavior is different
-    		 * depending on the value of ClientEnable.
-    		 *
-    		 * Only applicable if WANEnable is 1.
-    		 *
-    		 * OR
-    		 *
-    		 * Status of NetmodelIntf: true if up, false if down.
-    		 *
-    		 * Only applicable if WANEnable is 1.
-    		 */
-    		bool Status {
-    			default false;
-    		}
+            /**
+             * Status of the IPTV WAN interface: true if up, false if down.
+             *
+             * If ClientEnable=1, this is the status of netmodel interface with ifindex
+             * NetDevIndexMcastIptv.
+             * If ClientEnable=0, this is the status of the interface with netmodelIntf
+             * as netmodel name.
+             *
+             * See doc of NetDevIndexMcastIptv on why the behavior is different
+             * depending on the value of ClientEnable.
+             *
+             * Only applicable if WANEnable is 1.
+             *
+             * OR
+             *
+             * Status of NetmodelIntf: true if up, false if down.
+             *
+             * Only applicable if WANEnable is 1.
+             */
+            bool Status {
+                default false;
+            }
 
-			/**
-			* Enables the snooper on this interface (to be enabled on LAN interface or LAN-WAN bridge).
-			*/
-    		%persistent bool SnoopingEnable;
+            /**
+            * Enables the snooper on this interface (to be enabled on LAN interface or LAN-WAN bridge).
+            */
+            %persistent bool SnoopingEnable;
 
-			/**
-			* Enables the querier on this interface (to be enabled on LAN interface). 
-			*/
-    		%persistent bool QuerierEnable;
+            /**
+            * Enables the querier on this interface (to be enabled on LAN interface).
+            */
+            %persistent bool QuerierEnable;
 
-			/**
-			* Enables smart fast leave on this interface. If fast leave is enabled, a group will be left
-			*  / a source will be excluded immediately after the last host left the group / excluded the 
-			* source, instead of waiting for the result of the group or group and source specific query.
-			*/
-    		%persistent bool FastLeaveEnable;
+            /**
+            * Enables smart fast leave on this interface. If fast leave is enabled, a group will be left
+            *  / a source will be excluded immediately after the last host left the group / excluded the
+            * source, instead of waiting for the result of the group or group and source specific query.
+            */
+            %persistent bool FastLeaveEnable;
 
-			/**
-			* Forces compatibility mode, so always act as if the compatibility timer is running (IGMPv2 
-			* timer for IGMP and MLDv1 timer for MLD).
-			*/
-    		%persistent bool ForceCompat;
+            /**
+            * Forces compatibility mode, so always act as if the compatibility timer is running (IGMPv2
+            * timer for IGMP and MLDv1 timer for MLD).
+            */
+            %persistent bool ForceCompat;
 
-			/**
-			* Enables the client on this interface (to be enabled on WAN interface).
-			*/
-    		%persistent bool ClientEnable;
+            /**
+            * Enables the client on this interface (to be enabled on WAN interface).
+            */
+            %persistent bool ClientEnable;
 
-			/**
-			* Enables this interface as a WAN interface. This can be used by components (eg. accelerators)
-			* to identify the WAN interface.
-			*/
-    		%persistent bool WANEnable;
+            /**
+            * Enables this interface as a WAN interface. This can be used by components (eg. accelerators)
+            * to identify the WAN interface.
+            */
+            %persistent bool WANEnable;
 
-			/**
-			* Max number of groups that may be replicated to the interface. 
-			* The default value -1 imposes no limit. 
-			* Implemented as follows: if the snooper receives an IGMP report message, the message indicates 
-			* which new groups the interface wants to join. If the sum of that number and the number of 
-			* groups the interface has already joined so far is larger than MaxGroups, the snooper 
-			* silently discards the message.
-			*/
-			%persistent int32 MaxGroups {
-				default -1;
-			}
+            /**
+            * Max number of groups that may be replicated to the interface.
+            * The default value -1 imposes no limit.
+            * Implemented as follows: if the snooper receives an IGMP report message, the message indicates
+            * which new groups the interface wants to join. If the sum of that number and the number of
+            * groups the interface has already joined so far is larger than MaxGroups, the snooper
+            * silently discards the message.
+            */
+            %persistent int32 MaxGroups {
+                default -1;
+            }
 
-    		/**
-    		 * True if the interface does not support multicast (yet).
-    		 *
-    		 * Only applicable if WANEnable is 1.
-    		 *
-    		 * If true, MCASTD should treat the interface as if Status is false, i.e.
-    		 * as if the interface is down.
-    		 *
-    		 * This field was introduced for PON WAN interfaces. It depends on the
-    		 * OMCI config whether the PON WAN interface supports MC or not. E.g.
-    		 * assume the PON WAN interface comes up. Then Status becomes true. But
-    		 * if the OMCI config does not configure MC, MulticastDown is also true.
-    		 * Then MCASTD considers the PON WAN interface down, and it will not
-    		 * confgure any MC acceleration rules.
-    		 *
-    		 * Although introduced for PON, this field is generic: it can be used
-    		 * for other WAN modes too. For now, it's only used for PON; for all
-    		 * other WAN modes (Ethernet, DSL, ...), MulticastDown is always false.
-    		 */
-    		%persistent bool MulticastDown {
-    			default false;
-    		}
+            /**
+             * True if the interface does not support multicast (yet).
+             *
+             * Only applicable if WANEnable is 1.
+             *
+             * If true, MCASTD should treat the interface as if Status is false, i.e.
+             * as if the interface is down.
+             *
+             * This field was introduced for PON WAN interfaces. It depends on the
+             * OMCI config whether the PON WAN interface supports MC or not. E.g.
+             * assume the PON WAN interface comes up. Then Status becomes true. But
+             * if the OMCI config does not configure MC, MulticastDown is also true.
+             * Then MCASTD considers the PON WAN interface down, and it will not
+             * confgure any MC acceleration rules.
+             *
+             * Although introduced for PON, this field is generic: it can be used
+             * for other WAN modes too. For now, it's only used for PON; for all
+             * other WAN modes (Ethernet, DSL, ...), MulticastDown is always false.
+             */
+            %persistent bool MulticastDown {
+                default false;
+            }
 
-    		/**
-    		 * Version of the queries sent.
-    		 * Depending on the Family, this will be the version of the IGMP or MLD queries.
-    		 * When set to 0, the most recent supported version is used.
-    		 *
-    		 * @version 6.0
-    		 */
-    		%persistent uint32 QuerierVersion;
+            /**
+             * Version of the queries sent.
+             * Depending on the Family, this will be the version of the IGMP or MLD queries.
+             * When set to 0, the most recent supported version is used.
+             *
+             * @version 6.0
+             */
+            %persistent uint32 QuerierVersion;
 
-    		/**
-    		 * If false, use L3 (iptables) based snooping, else use L2 (ebtables) based
-    		 * snooping. The setting is read-only because the plugin does not handle the
-    		 * setting being changed at run-time.
-    		 * This feature is used on a GPON box. If the GPON box is running in bridge
-    		 * mode, L2Snooping must be true for all interfaces for which SnoopingEnable
-    		 * is true; if the GPON box is running in routed mode, L2Snooping must be
-    		 * false for all interfaces. The MCASTD plugin loads a different
-    		 * kmcd-defaults.odl depending on the mode (bridge versus routed) at startup.
-    		 *
-    		 * Only applicable if SnoopingEnable is 1.
-    		 *
-    		 * @version 1.0
-    		 */
-    		%persistent %read-only bool L2Snooping {
-    			default false;
-    		}
+            /**
+             * If false, use L3 (iptables) based snooping, else use L2 (ebtables) based
+             * snooping. The setting is read-only because the plugin does not handle the
+             * setting being changed at run-time.
+             * This feature is used on a GPON box. If the GPON box is running in bridge
+             * mode, L2Snooping must be true for all interfaces for which SnoopingEnable
+             * is true; if the GPON box is running in routed mode, L2Snooping must be
+             * false for all interfaces. The MCASTD plugin loads a different
+             * kmcd-defaults.odl depending on the mode (bridge versus routed) at startup.
+             *
+             * Only applicable if SnoopingEnable is 1.
+             *
+             * @version 1.0
+             */
+            %persistent %read-only bool L2Snooping {
+                default false;
+            }
 
-    		/**
-    		 * True if IGMP/MLD subscriptions are present, else false.
-    		 *
-    		 * Only applicable if SnoopingEnable is 1.
-    		 */
-    		%read-only bool SubscriptionsPresent {
-    			default false;
-    		}
+            /**
+             * True if IGMP/MLD subscriptions are present, else false.
+             *
+             * Only applicable if SnoopingEnable is 1.
+             */
+            %read-only bool SubscriptionsPresent {
+                default false;
+            }
 
-    		void getIface();
-    		void getGroups(string group);
+            void getIface();
+            void getGroups(string group);
 
-    		/**
-    		 * The ifindex of the interface with the netmodel flag mcast-iptv.
-    		 *
-    		 * Only applicable if WANEnable is 1.
-    		 *
-    		 * This component opens a netmodel query to find an interface below the IPTV WAN
-    		 * interface and with the flag mcast-iptv. This is typically used when the
-    		 * WAN IPTV interface is a bridge, and MCASTD must only create a MC acceleration
-    		 * rule for the interface in the bridge which has the flag mcast-iptv.
-    		 *
-    		 * A HGW typically uses the flag mcast-iptv when in routed mode to
-    		 * indicate the IPTV interface. Such a HGW can be rebooted in bridged
-    		 * mode, e.g. for BBF.247 certification. Then it does not use
-    		 * mcast-iptv. tr181-mcastd looks at ClientEnable to find out if the
-    		 * HGW is in routed or bridged mode. If ClientEnable is 1, the component
-    		 * assumes the HGW is in routed mode, else it assumes the HGW is in
-    		 * bridged mode. If the HGW is in bridged mode, the component does not
-    		 * run a netmodel query to find the interface with the flag mcast-iptv, and
-    		 * it sets NetDevIndexMcastIptv fixed to -2. That value indicates the
-    		 * field is don't care. (kmcd_brcm initializes the corresponding field
-    		 * in KS to -1; therefore, choose -2 to indicate don't care. An
-    		 * alternative solution is to add a field of type bool to indicate if
-    		 * kmcd should take NetDevIndexMcastIptv into account or not.)
-    		 */
-    		%read-only int32 NetDevIndexMcastIptv;
+            /**
+             * The ifindex of the interface with the netmodel flag mcast-iptv.
+             *
+             * Only applicable if WANEnable is 1.
+             *
+             * This component opens a netmodel query to find an interface below the IPTV WAN
+             * interface and with the flag mcast-iptv. This is typically used when the
+             * WAN IPTV interface is a bridge, and MCASTD must only create a MC acceleration
+             * rule for the interface in the bridge which has the flag mcast-iptv.
+             *
+             * A HGW typically uses the flag mcast-iptv when in routed mode to
+             * indicate the IPTV interface. Such a HGW can be rebooted in bridged
+             * mode, e.g. for BBF.247 certification. Then it does not use
+             * mcast-iptv. tr181-mcastd looks at ClientEnable to find out if the
+             * HGW is in routed or bridged mode. If ClientEnable is 1, the component
+             * assumes the HGW is in routed mode, else it assumes the HGW is in
+             * bridged mode. If the HGW is in bridged mode, the component does not
+             * run a netmodel query to find the interface with the flag mcast-iptv, and
+             * it sets NetDevIndexMcastIptv fixed to -2. That value indicates the
+             * field is don't care. (kmcd_brcm initializes the corresponding field
+             * in KS to -1; therefore, choose -2 to indicate don't care. An
+             * alternative solution is to add a field of type bool to indicate if
+             * kmcd should take NetDevIndexMcastIptv into account or not.)
+             */
+            %read-only int32 NetDevIndexMcastIptv;
 
-			/**
-			 * Bridge ports with IGMP disabled
-			 *  
-             * List containing all the bridge ports name which have the parameter "IGMP" 
-			 * set to false.
-			 * The csv string is populated through a netmodel query looking for all the 
-			 * interface in the bridge with the flag "no-igmp".
-			*/
-			%read-only csv_string PortIGMPDisabled {
+            /**
+             * Bridge ports with IGMP disabled
+             *
+             * List containing all the bridge ports name which have the parameter "IGMP"
+             * set to false.
+             * The csv string is populated through a netmodel query looking for all the
+             * interface in the bridge with the flag "no-igmp".
+            */
+            %read-only csv_string PortIGMPDisabled {
                 default "";
             }
 
-    	}
-    	void getMGroups();
+        }
+        void getMGroups();
 
-    	/**
-    	 * Values for timers and counters.
-    	 *
-    	 * Default all values are 0. The value 0 is an inappropriate (or even illegal)
-    	 * value for all fields. Therefore, kcmd_core assigns the default value as
-    	 * specified in the IGMP/MLD RFCs to each field which has value 0. E.g. if RV
-    	 * (Robustness Variable) is 0 in the data model, mcastd_core assigns the default
-    	 * value, i.e. 2, to RV.
-    	 *
-    	 * There is one exception: LMQC (Last Member Query Interval): for that field
-    	 * the value 0 is allowed. mcastd_core does not translate it to its default
-    	 * value, which is 2, if it's 0 in the data model. Because mcastd_core does not
-    	 * set it to its default value, this odl file does.
-    	 */
-    	%persistent object Tuner {
-			/**
-			* Robustness variable.
-			*/
-    		%persistent uint32 RV;
+        /**
+         * Values for timers and counters.
+         *
+         * Default all values are 0. The value 0 is an inappropriate (or even illegal)
+         * value for all fields. Therefore, kcmd_core assigns the default value as
+         * specified in the IGMP/MLD RFCs to each field which has value 0. E.g. if RV
+         * (Robustness Variable) is 0 in the data model, mcastd_core assigns the default
+         * value, i.e. 2, to RV.
+         *
+         * There is one exception: LMQC (Last Member Query Interval): for that field
+         * the value 0 is allowed. mcastd_core does not translate it to its default
+         * value, which is 2, if it's 0 in the data model. Because mcastd_core does not
+         * set it to its default value, this odl file does.
+         */
+        %persistent object Tuner {
+            /**
+            * Robustness variable.
+            */
+            %persistent uint32 RV;
 
-			/**
-			* Query interval in ms.
-			*/
-    		%persistent uint32 QI;
-						
-			/**
-			* Query response interval in ms.
-			*/
-    		%persistent uint32 QRI;
-						
-			/**
-			* Group membership interval in ms. Must equal RV * QI + QRI.
-			*/
-    		%persistent uint32 GMI;
-						
-			/**
-			* Startup query interval.
-			*/
-    		%persistent uint32 SQI;
-						
-			/**
-			* Startup query count.
-			*/
-    		%persistent uint32 SQC;
-						
-			/**
-			* Last member query interval, in ms.
-			*/
-    		%persistent uint32 LMQI;
-						
-			/**
-			* Last member query count.
-			*/
-    		%persistent uint32 LMQC = 2;
-						
-			/**
-			* Last member query time, in ms. Must equal LMQI * LMQC.
-			*/
-    		%persistent uint32 LMQT;
-						
-			/**
-			* Older host present interval. Must be equal to GMI.
-			*/
-    		%persistent uint32 OHPI;
-    	}
+            /**
+            * Query interval in ms.
+            */
+            %persistent uint32 QI;
 
-		/**
-		* Global toggle for kernel space debug messages.
-		*/
-    	%persistent object Debug {
-			/**
-			* Zone-specific toggle for kernel space debug messages.
-			*/		
-    		%persistent bool Enable = false;
+            /**
+            * Query response interval in ms.
+            */
+            %persistent uint32 QRI;
 
-			/**
-			* MCASTD debugging configuration per zone. 
-			* Allows you to enable/disable debug loggings per zone. 
-			* The user can create/delete instances of this object if needed, but this is normally
-			* not needed because once MCASTD.Debug.Enable is set to true, this object gets populated 
-			* with the appropriate instances automatically. The name of the zone corresponds to the key 
-			* of the object instance.
-			*/				
-    		%persistent object Zone[] {
-    			%persistent bool Enable = true;
-    		}
-    	}
+            /**
+            * Group membership interval in ms. Must equal RV * QI + QRI.
+            */
+            %persistent uint32 GMI;
+
+            /**
+            * Startup query interval.
+            */
+            %persistent uint32 SQI;
+
+            /**
+            * Startup query count.
+            */
+            %persistent uint32 SQC;
+
+            /**
+            * Last member query interval, in ms.
+            */
+            %persistent uint32 LMQI;
+
+            /**
+            * Last member query count.
+            */
+            %persistent uint32 LMQC = 2;
+
+            /**
+            * Last member query time, in ms. Must equal LMQI * LMQC.
+            */
+            %persistent uint32 LMQT;
+
+            /**
+            * Older host present interval. Must be equal to GMI.
+            */
+            %persistent uint32 OHPI;
+        }
+
+        /**
+        * Global toggle for kernel space debug messages.
+        */
+        %persistent object Debug {
+            /**
+            * Zone-specific toggle for kernel space debug messages.
+            */
+            %persistent bool Enable = false;
+
+            /**
+            * MCASTD debugging configuration per zone.
+            * Allows you to enable/disable debug loggings per zone.
+            * The user can create/delete instances of this object if needed, but this is normally
+            * not needed because once MCASTD.Debug.Enable is set to true, this object gets populated
+            * with the appropriate instances automatically. The name of the zone corresponds to the key
+            * of the object instance.
+            */
+            %persistent object Zone[] {
+                %persistent bool Enable = true;
+            }
+        }
 
     }
 }
 
 %populate {
-	on event "dm:object-changed" call opt_notif_enable_changed
-	    filter 'path matches "^MCASTD\.$" && contains("parameters.OptionalNotificationsEnable")';
+    on event "dm:object-changed" call opt_notif_enable_changed
+        filter 'path matches "^MCASTD\.$" && contains("parameters.OptionalNotificationsEnable")';
 
-	on event "dm:object-changed" call tuner_changed
-	    filter 'path matches "^MCASTD\.Tuner\.$"';
+    on event "dm:object-changed" call tuner_changed
+        filter 'path matches "^MCASTD\.Tuner\.$"';
 
-	on event "dm:object-changed" call intf_changed
-	    filter 'path matches "^MCASTD\.Intf\."';
+    on event "dm:object-changed" call intf_changed
+        filter 'path matches "^MCASTD\.Intf\."';
 }
