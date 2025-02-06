@@ -1,8 +1,14 @@
 #!/bin/sh
 [ -f /etc/environment ] && source /etc/environment
 ulimit -c ${ULIMIT_CONFIGURATION:-0}
+# For process_debug_info
+. /usr/lib/amx/scripts/amx_init_functions.sh
+# For show_cmd
+LIBPATH=/usr/lib/debuginfo
+. $LIBPATH/debug_functions.sh
 
 name="tr181-mcastd"
+datamodel_root="MCASTD"
 
 # Run scripts starting with 'S' in subfolder of /etc/amx/tr181-mcastd/.
 #
@@ -59,12 +65,12 @@ case $1 in
 		fi
 		rmmod mcastd-core
 		;;
-	debuginfo)
-		ubus-cli "MCASTD.?"
+	debuginfo|d)
+		process_debug_info ${datamodel_root}
 		# If GET_DEBUG is 1, this script is called from getDebugInformation. Then
 		# do not dump stuff which is already dumped by that script.
 		if [ "$GET_DEBUG" != "1" ]; then
-			show_cmd grep mcastd /web/version.txt
+			show_cmd grep mcastd /version.txt
 			echo "=============================================="
 			# If mcastd processes an IGMP/MLD report, it queries the FDB (Forwarding
 			# Database) of the bridge on which it is snooping to get the port of
@@ -72,14 +78,12 @@ case $1 in
 			# database.
 			show_cmd ip -B n
 		fi
-		mcastd_intfs=$(ubus-cli "MCASTD.Intf?0" | tail -n +2)
-		for intf in $mcastd_intfs; do
-			snoopingEnable=$(pcb_cli "$intf.SnoopingEnable?" | tr "=" "\n" | tail -n 1)
-			if [ $snoopingEnable -eq 1 ]; then
-				echo "=============================================="
-				echo "[$(date)]: ubus-cli $intf.getGroups()"
-				ubus-cli "$intf.getGroups()"
-			fi
+		snooping_enabled_lines=$(ba-cli "ubus-protected; pcb-protected; MCASTD.Intf.*.SnoopingEnable?"|grep SnoopingEnable=1)
+		for line in $snooping_enabled_lines; do
+			intf=$(echo "$line" | sed 's/.SnoopingEnable=1//')
+			echo "=============================================="
+			echo "[$(date)]: ba-cli ${intf}.getGroups()"
+			ba-cli "${intf}.getGroups()"
 		done
 		run_scripts debuginfo debuginfo 1
 		;;
