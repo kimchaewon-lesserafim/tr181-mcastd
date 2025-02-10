@@ -8,6 +8,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.1.8 - 2025-02-10(10:14:08 +0000)
+
+### Fixes
+
+- - mcastd: fix error in checking if mcastd-core.ko is loaded
+- mcastd: TR181 DM not present (and other errors)
+
+### Other
+
+- adapt synt to prpl-foundation
+
 ## Release v0.1.7 - 2024-09-10(07:13:32 +0000)
 
 ### Other
