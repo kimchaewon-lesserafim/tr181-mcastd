@@ -37,6 +37,7 @@ requires "NetModel.Intf.";
 requires "Users.User.";
 
 include "mcastd_definition.odl";
+include "mcastd_extra.odl";
 #include "${name}_caps.odl";
 
 %define {

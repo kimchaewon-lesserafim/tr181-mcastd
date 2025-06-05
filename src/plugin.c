@@ -542,10 +542,10 @@ static void mcastd_defaultCancel(UNUSED uint64_t call_id, void* userdata) {
     mcastd_fcall_cancel(fcall);
 }
 
-static amxd_status_t mcastd_defaultExec(amxd_object_t* object,
-                                        amxd_function_t* func,
-                                        amxc_var_t* args,
-                                        amxc_var_t* retval) {
+amxd_status_t mcastd_defaultExec(amxd_object_t* object,
+                                 amxd_function_t* func,
+                                 amxc_var_t* args,
+                                 amxc_var_t* retval) {
     amxd_status_t status = amxd_status_unknown_error;
     char* path = amxd_object_get_path(object, AMXD_OBJECT_NAMED);
     when_null_trace(path, exit, ERROR, "Cannot get object path.");
@@ -605,12 +605,6 @@ exit:
 
 static void mcastd_setDefaultHandlers(amxd_object_t* object) {
     amxd_object_add_action_cb(object, action_object_destroy, mcastd_delObject, NULL);
-    amxd_object_for_each(function, it, object) {
-        amxd_function_t* func = amxc_container_of(it, amxd_function_t, it);
-        if(func->impl == NULL) {
-            amxd_function_set_impl(func, mcastd_defaultExec);
-        }
-    }
     amxd_object_for_each(instance, it, object) {
         amxd_object_t* obj = amxc_container_of(it, amxd_object_t, it);
         mcastd_setDefaultHandlers(obj);

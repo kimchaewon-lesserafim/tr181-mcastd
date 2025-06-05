@@ -1,0 +1,17 @@
+%define {
+    /**
+     * Contains all odl code that as a result of custom import resolver
+     * cannot be loaded as is by the testing framework
+     */
+
+    select MCASTD {
+        void snoop(int32 ifindex, string group, string type,
+                   string host, string source, bool compat);
+        void getMGroups();
+
+        select Intf {
+            void getIface();
+            void getGroups(string group);
+        }
+    }
+}

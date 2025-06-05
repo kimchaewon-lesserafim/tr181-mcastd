@@ -66,6 +66,7 @@ void _tuner_changed(const char* const, const amxc_var_t* const, void* const);
 void _intf_changed(const char* const, const amxc_var_t* const, void* const);
 
 amxd_status_t _reconfigure(amxd_object_t* object, amxd_function_t* func, amxc_var_t* args, amxc_var_t* ret);
+amxd_status_t mcastd_defaultExec(amxd_object_t* object, amxd_function_t* func, amxc_var_t* args, amxc_var_t* retval);
 
 int _main(int, amxd_dm_t*, amxo_parser_t*);
 amxd_dm_t* get_dm(void);

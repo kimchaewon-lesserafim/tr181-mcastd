@@ -21,9 +21,6 @@
         */
         void reconfigure();
 
-        void snoop(int32 ifindex, string group, string type,
-                   string host, string source, bool compat);
-
         /**
         * MCASTD interface configuration.
         */
@@ -206,9 +203,6 @@
                 default false;
             }
 
-            void getIface();
-            void getGroups(string group);
-
             /**
              * The ifindex of the interface with the netmodel flag mcast-iptv.
              *
@@ -248,7 +242,6 @@
             }
 
         }
-        void getMGroups();
 
         /**
          * Values for timers and counters.

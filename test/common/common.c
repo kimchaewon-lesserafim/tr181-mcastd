@@ -90,8 +90,14 @@ int test_setup(void** state) {
     amxo_resolver_ftab_add(parser, "opt_notif_enable_changed", AMXO_FUNC(_opt_notif_enable_changed));
     amxo_resolver_ftab_add(parser, "tuner_changed", AMXO_FUNC(_tuner_changed));
     amxo_resolver_ftab_add(parser, "intf_changed", AMXO_FUNC(_intf_changed));
+    amxo_resolver_ftab_add(parser, "reconfigure", AMXO_FUNC(_reconfigure));
+    amxo_resolver_ftab_add(parser, "snoop", AMXO_FUNC(mcastd_defaultExec));
+    amxo_resolver_ftab_add(parser, "getIface", AMXO_FUNC(mcastd_defaultExec));
+    amxo_resolver_ftab_add(parser, "getGroups", AMXO_FUNC(mcastd_defaultExec));
+    amxo_resolver_ftab_add(parser, "getMGroups", AMXO_FUNC(mcastd_defaultExec));
 
     amxut_dm_load_odl("../../odl/mcastd_definition.odl");
+    amxut_dm_load_odl("../common/odl/mcastd_extra.odl");
     amxut_dm_load_odl("../common/odl/mcastd_defaults.odl");
 
     // One call for each object in the datamodel during reconfigure

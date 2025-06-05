@@ -187,8 +187,9 @@ void test_function_call(UNUSED void** state) {
 
     amxd_object_t* obj = amxd_dm_findf(amxut_bus_dm(), "MCASTD");
 
-    expect_value_count(__wrap_sendto, ((struct nlmsghdr*) buf)->nlmsg_type, MCASTDNL_TYPE_FCALL, 1);
-    assert_int_equal(amxd_status_deferred, amxd_object_invoke_function(obj, "reconfigure", &args, &ret));
+    // One call for each object in the datamodel during reconfigure
+    expect_value_count(__wrap_sendto, ((struct nlmsghdr*) buf)->nlmsg_type, MCASTDNL_TYPE_NEWOBJ, 7);
+    assert_int_equal(amxd_status_ok, amxd_object_invoke_function(obj, "reconfigure", &args, &ret));
 
     amxc_var_clean(&args);
     amxc_var_clean(&ret);

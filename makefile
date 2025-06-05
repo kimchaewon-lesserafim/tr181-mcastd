@@ -41,6 +41,7 @@ install: all
 	$(INSTALL) -D -p -m 0644 include/mcastd/user.h $(DEST)$(INCLUDEDIR)/mcastd/user.h
 	$(INSTALL) -D -p -m 0644 odl/tr181-mcastd.odl $(DEST)/etc/amx/$(COMPONENT)/tr181-mcastd.odl
 	$(INSTALL) -D -p -m 0644 odl/mcastd_definition.odl $(DEST)/etc/amx/$(COMPONENT)/mcastd_definition.odl
+	$(INSTALL) -D -p -m 0644 odl/mcastd_extra.odl $(DEST)/etc/amx/$(COMPONENT)/mcastd_extra.odl
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_caps.odl $(DEST)/etc/amx/$(COMPONENT)/$(COMPONENT)_caps.odl
 	$(INSTALL) -d -m 0755 $(DEST)//etc/amx/$(COMPONENT)/defaults.d
 	$(foreach odl,$(wildcard odl/defaults.d/*.odl), $(INSTALL) -D -p -m 0644 $(odl) $(DEST)/etc/amx/$(COMPONENT)/defaults.d/;)
@@ -63,6 +64,7 @@ package: all
 	$(INSTALL) -D -p -m 0644 include/mcastd/user.h $(PKGDIR)$(INCLUDEDIR)/mcastd/user.h
 	$(INSTALL) -D -p -m 0644 odl/tr181-mcastd.odl $(PKGDIR)/etc/amx/$(COMPONENT)/tr181-mcastd.odl
 	$(INSTALL) -D -p -m 0644 odl/mcastd_definition.odl $(PKGDIR)/etc/amx/$(COMPONENT)/mcastd_definition.odl
+	$(INSTALL) -D -p -m 0644 odl/mcastd_extra.odl $(PKGDIR)/etc/amx/$(COMPONENT)/mcastd_extra.odl
 	$(INSTALL) -D -p -m 0644 odl/$(COMPONENT)_caps.odl $(PKGDIR)/etc/amx/$(COMPONENT)/$(COMPONENT)_caps.odl
 	$(INSTALL) -d -m 0755 $(PKGDIR)//etc/amx/$(COMPONENT)/defaults.d
 	$(INSTALL) -D -p -m 0644 odl/defaults.d/*.odl $(PKGDIR)/etc/amx/$(COMPONENT)/defaults.d/
