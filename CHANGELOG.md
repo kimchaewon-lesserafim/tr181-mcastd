@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 
+## Release v0.1.9 - 2025-06-12(09:53:09 +0000)
+
+### Other
+
+- [mcastd] Address logs/ issues at boot
+
 ## Release v0.1.8 - 2025-02-10(10:14:08 +0000)
 
 ### Fixes
