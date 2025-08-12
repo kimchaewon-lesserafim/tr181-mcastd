@@ -48,6 +48,8 @@ install: all
 	$(INSTALL) -D -p -m 0644 config/mcastd_ipv6.firewall $(DEST)/etc/amx/tr181-firewall/rules6/mcastd_ipv6.firewall
 	$(INSTALL) -D -p -m 0755 scripts/mcastd.sh $(DEST)$(INITDIR)/$(COMPONENT)
 	$(INSTALL) -D -p -m 0644 src/libxt_snoop/libxt_SNOOP.so $(DEST)$(LIBDIR)/iptables/libxt_SNOOP.so
+	sed -i "s/START=START_ORDER/START=$(CONFIG_SAH_AMX_TR181_MCASTD_CORE_PLUGIN_ORDER)/" $(DEST)$(INITDIR)/$(COMPONENT)
+	sed -i "s/STOP=STOP_ORDER/STOP=78/" $(DEST)$(INITDIR)/$(COMPONENT)
 
 package: all
 	$(INSTALL) -D -p -m 0644 output/$(MACHINE)/libmcastd.so $(PKGDIR)/usr/lib/amx/$(COMPONENT)/libmcastd.so
